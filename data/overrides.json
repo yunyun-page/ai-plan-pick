@@ -12,6 +12,15 @@
     "window": "weekly",
     "note": "Real-account median weekly API-value measurements at official list prices with fixed 92% cache-read traffic split. Marketing tier ratios (5x/20x) are not used as usage ratios."
   },
+  "sources": [
+    {
+      "name": "Wokey coding-plan comparison",
+      "license": "CC BY 4.0",
+      "url": "https://wokey.ai/coding-plan-comparison",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modified": true
+    }
+  ],
   "plans": [
     {
       "id": "openai-plus-20",
@@ -228,7 +237,7 @@
           "multiplierOverride": null,
           "multiplierFallback": 15.5,
           "multiplierSource": "community",
-          "matchTokens": ["Google AI Ultra", "gemini-4-neon"],
+          "matchTokens": ["Google AI Ultra", "gemini-4-hydrogen"],
           "fallbackPrice": { "inputPer1M": 1.5, "cachedInputPer1M": 0.075, "outputPer1M": 7.5 }
         }
       ]

@@ -3,13 +3,17 @@ import presetsData from '../data/task-presets.json';
 import bundledPlans from './data/plans-snapshot.json';
 import { computeComparisonRows } from './lib/calculator.ts';
 import {
+  CACHE_RATE_RANGE,
   CUTLINE_MAX_PERCENT,
   CUTLINE_MIN_PERCENT,
   DEFAULT_CUTLINE_RATIO,
+  INPUT_TOKENS_RANGE,
+  OUTPUT_TOKENS_RANGE,
 } from './lib/constants.ts';
 import { TRANSLATIONS } from './lib/i18n.ts';
 import {
   PlansLatestSchema,
+  TaskPresetsFileSchema,
   type BillingPeriod,
   type CompareMetric,
   type Lang,
@@ -17,7 +21,6 @@ import {
   type SelectionMode,
   type TaskConfig,
   type TaskPreset,
-  type TaskPresetsFile,
   type ViewTab,
 } from './lib/types.ts';
 import { Header } from './components/Header.tsx';
@@ -45,9 +48,8 @@ const FALLBACK_PRESET: TaskPreset = {
   outputTokens: 2000,
 };
 
-const RAW_PRESETS = (presetsData as TaskPresetsFile)?.presets;
-const PRESETS: TaskPreset[] =
-  Array.isArray(RAW_PRESETS) && RAW_PRESETS.length > 0 ? RAW_PRESETS : [FALLBACK_PRESET];
+const parsedPresets = TaskPresetsFileSchema.safeParse(presetsData);
+const PRESETS: TaskPreset[] = parsedPresets.success ? parsedPresets.data.presets : [FALLBACK_PRESET];
 
 const TABS: ViewTab[] = ['20', '100', '200', 'best-tier'];
 const MODES: SelectionMode[] = ['balanced', 'sota'];
@@ -75,6 +77,14 @@ interface UrlState {
   task: TaskConfig;
 }
 
+function isTaskCustomized(task: TaskConfig, preset: TaskPreset): boolean {
+  return (
+    task.inputTokens !== preset.inputTokens ||
+    Math.abs(task.cacheHitRate - preset.cacheHitRate) > 0.001 ||
+    task.outputTokens !== preset.outputTokens
+  );
+}
+
 function readUrlState(): UrlState {
   const params =
     typeof window === 'undefined'
@@ -83,16 +93,19 @@ function readUrlState(): UrlState {
 
   const presetParam = params.get('preset');
   const preset = PRESETS.find((p) => p.id === presetParam) ?? PRESETS[0];
-
   const tabParam = params.get('tab');
   const modeParam = params.get('mode');
   const metricParam = params.get('metric');
-  const cutlineParam = Number(params.get('cutline'));
 
-  const numberParam = (key: string, fallback: number) => {
-    const value = Number(params.get(key));
-    return Number.isFinite(value) ? value : fallback;
+  const numberParam = (key: string, fallback: number, min: number, max: number) => {
+    const raw = params.get(key);
+    const value = raw === null || raw.trim() === '' ? Number.NaN : Number(raw);
+    const selected = Number.isFinite(value) ? value : fallback;
+    return Math.min(max, Math.max(min, selected));
   };
+
+  const rawCutline = params.get('cutline');
+  const cutlineParam = rawCutline === null || rawCutline.trim() === '' ? Number.NaN : Number(rawCutline);
 
   return {
     tab: TABS.includes(tabParam as ViewTab) ? (tabParam as ViewTab) : '20',
@@ -111,11 +124,43 @@ function readUrlState(): UrlState {
       : 'monthly',
     presetId: preset.id,
     task: {
-      inputTokens: Math.max(0, numberParam('in', preset.inputTokens)),
-      cacheHitRate: Math.min(1, Math.max(0, numberParam('cache', preset.cacheHitRate))),
-      outputTokens: Math.max(0, numberParam('out', preset.outputTokens)),
+      inputTokens: numberParam(
+        'in',
+        preset.inputTokens,
+        INPUT_TOKENS_RANGE.min,
+        INPUT_TOKENS_RANGE.max
+      ),
+      cacheHitRate: numberParam(
+        'cache',
+        preset.cacheHitRate,
+        CACHE_RATE_RANGE.min / 100,
+        CACHE_RATE_RANGE.max / 100
+      ),
+      outputTokens: numberParam(
+        'out',
+        preset.outputTokens,
+        OUTPUT_TOKENS_RANGE.min,
+        OUTPUT_TOKENS_RANGE.max
+      ),
     },
   };
+}
+
+function makeUrl(state: UrlState, pathname: string, hash: string): string {
+  const params = new URLSearchParams();
+  params.set('tab', state.tab);
+  params.set('mode', state.mode);
+  params.set('metric', state.metric);
+  params.set('preset', state.presetId);
+  params.set('cutline', String(Math.round(state.cutlineRatio * 100) / 100));
+  params.set('billing', state.billing);
+  const preset = PRESETS.find((p) => p.id === state.presetId) ?? PRESETS[0];
+  if (isTaskCustomized(state.task, preset)) {
+    params.set('in', String(state.task.inputTokens));
+    params.set('cache', String(state.task.cacheHitRate));
+    params.set('out', String(state.task.outputTokens));
+  }
+  return `${pathname}?${params.toString()}${hash}`;
 }
 
 export default function App() {
@@ -140,6 +185,9 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
   const [billing, setBilling] = useState<BillingPeriod>(initialState.billing);
   const [activePresetId, setActivePresetId] = useState<string>(initialState.presetId);
   const [task, setTask] = useState<TaskConfig>(initialState.task);
+  const viewKey = [tab, mode, metric, billing, activePresetId].join('|');
+  const initialUrlSync = useRef(true);
+  const previousViewKey = useRef(viewKey);
 
   const t = TRANSLATIONS[lang];
 
@@ -190,18 +238,17 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
   }, [bundledUpdatedAt]);
 
   const activePreset = PRESETS.find((p) => p.id === activePresetId) ?? PRESETS[0];
-  const isCustomized =
-    task.inputTokens !== activePreset.inputTokens ||
-    Math.abs(task.cacheHitRate - activePreset.cacheHitRate) > 0.001 ||
-    task.outputTokens !== activePreset.outputTokens;
+  const isCustomized = isTaskCustomized(task, activePreset);
 
-  // Restore the full view state on browser back/forward navigation.
-  const skipNextUrlSync = useRef(false);
+  // Normalize popstate URLs before React state updates so the sync effect never
+  // pushes a second entry while restoring browser navigation.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
       const next = readUrlState();
-      skipNextUrlSync.current = true;
+      const nextUrl = makeUrl(next, window.location.pathname, window.location.hash);
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== currentUrl) window.history.replaceState(null, '', nextUrl);
       setTab(next.tab);
       setMode(next.mode);
       setMetric(next.metric);
@@ -214,28 +261,33 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Keep the current view shareable: tab, mode, metric, preset, cutline and custom tokens.
+  // Initial and continuous workload changes replace the current entry. Discrete
+  // view changes push an entry so browser Back/Forward restores the prior view.
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (skipNextUrlSync.current) {
-      skipNextUrlSync.current = false;
+    const state: UrlState = {
+      tab,
+      mode,
+      metric,
+      cutlineRatio,
+      billing,
+      presetId: activePresetId,
+      task,
+    };
+    const nextUrl = makeUrl(state, window.location.pathname, window.location.hash);
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const viewChanged = previousViewKey.current !== viewKey;
+    previousViewKey.current = viewKey;
+
+    if (nextUrl === currentUrl) {
+      initialUrlSync.current = false;
       return;
     }
-    const params = new URLSearchParams();
-    params.set('tab', tab);
-    params.set('mode', mode);
-    params.set('metric', metric);
-    params.set('preset', activePresetId);
-    params.set('cutline', String(Math.round(cutlineRatio * 100) / 100));
-    params.set('billing', billing);
-    if (isCustomized) {
-      params.set('in', String(task.inputTokens));
-      params.set('cache', String(task.cacheHitRate));
-      params.set('out', String(task.outputTokens));
-    }
-    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
-    window.history.pushState(null, '', nextUrl);
-  }, [tab, mode, metric, billing, activePresetId, cutlineRatio, task, isCustomized]);
+    const shouldReplace = initialUrlSync.current || !viewChanged;
+    initialUrlSync.current = false;
+    if (shouldReplace) window.history.replaceState(null, '', nextUrl);
+    else window.history.pushState(null, '', nextUrl);
+  }, [tab, mode, metric, billing, activePresetId, cutlineRatio, task, viewKey]);
 
   const handlePresetSelect = (preset: TaskPreset) => {
     setActivePresetId(preset.id);

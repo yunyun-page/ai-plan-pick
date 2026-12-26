@@ -14,11 +14,14 @@ concurrency:
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -34,6 +37,9 @@ jobs:
           AA_INDEX_URL: ${{ vars.AA_INDEX_URL }}
         run: npx tsx scripts/fetch-data.ts
 
+      - name: Validate generated data
+        run: npm run validate:data
+
       - name: Run tests
         run: npm test
 
@@ -43,7 +49,7 @@ jobs:
       - name: Commit updated JSON if changed
         id: commit_data
         run: |
-          if ! git diff --quiet public/data/ src/data/; then
+          if [ -n "$(git status --porcelain -- public/data/ src/data/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/data/ src/data/
@@ -54,6 +60,35 @@ jobs:
             echo "No data changes detected."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate generated data
+        run: npm run validate:data
+
+      - name: Verify build passes
+        run: npm run build
 
       - name: Deploy to Cloudflare Pages
         env:

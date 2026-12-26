@@ -4,7 +4,7 @@ export type TierBucket = '20' | '100' | '200' | 'other';
 export type ViewTab = '20' | '100' | '200' | 'best-tier';
 export type SelectionMode = 'sota' | 'balanced';
 export type CompareMetric = 'tasks' | 'api-value';
-export type MultiplierOrigin = 'override' | 'community' | 'scaled' | 'fallback';
+export type MultiplierOrigin = 'override' | 'manual' | 'community' | 'scaled' | 'fallback';
 export type PriceOrigin =
   | 'litellm'
   | 'litellm-estimated-cache'
@@ -71,10 +71,13 @@ export interface OverrideModelConfig {
   priceKey: string;
   score: number;
   scoreSource: string;
+  scoreVersion?: string;
+  scoreVerifiedAt?: string;
   multiplierOverride: number | null;
   multiplierFallback: number;
   multiplierRatio?: number;
   multiplierSource: 'override' | 'community';
+  multiplierVerifiedAt?: string;
   matchTokens?: string[];
   fallbackPrice: FallbackPrice;
 }
@@ -95,11 +98,12 @@ export interface OverridePlanConfig {
 export interface OverridesFile {
   providers: ProviderInfo[];
   measuredBasis?: MeasuredBasis;
+  sources?: SourceEntry[];
   plans: OverridePlanConfig[];
 }
 
 export const TierBucketSchema = z.enum(['20', '100', '200', 'other']);
-export const MultiplierOriginSchema = z.enum(['override', 'community', 'scaled', 'fallback']);
+export const MultiplierOriginSchema = z.enum(['override', 'manual', 'community', 'scaled', 'fallback']);
 export const PriceOriginSchema = z.enum([
   'litellm',
   'litellm-estimated-cache',
@@ -120,7 +124,7 @@ export const PlanModelEntrySchema = z.object({
   score: z.number().positive().max(1000),
   scoreSource: z.string().max(120).optional(),
   scoreVersion: z.string().max(60).optional(),
-  scoreVerifiedAt: z.string().max(40).optional(),
+  scoreVerifiedAt: z.iso.date().optional(),
   inputPer1M: z.number().gt(0).lt(500),
   cachedInputPer1M: z.number().min(0).lt(500),
   outputPer1M: z.number().gt(0).lt(1000),
@@ -128,8 +132,8 @@ export const PlanModelEntrySchema = z.object({
   multiplier: z.number().min(0.5).max(300),
   multiplierOrigin: MultiplierOriginSchema,
   priceOrigin: PriceOriginSchema,
-  lastVerifiedAt: z.string().min(1).max(40),
-  upstreamVerifiedAt: z.string().max(40).optional(),
+  lastVerifiedAt: z.iso.date().optional(),
+  upstreamVerifiedAt: z.iso.date().optional(),
   windows: WindowMultipliersSchema.optional(),
 });
 
@@ -154,31 +158,108 @@ export const SourceEntrySchema = z.object({
   name: z.string().min(1).max(200),
   license: z.string().min(1).max(64),
   url: z.string().url().max(500),
+  licenseUrl: z.string().url().max(500).optional(),
   modified: z.boolean(),
 });
 
 export type SourceEntry = z.infer<typeof SourceEntrySchema>;
 
+export const LocalizedTextSchema = z.object({
+  en: z.string().min(1),
+  ko: z.string().min(1),
+});
+
+export const TaskPresetSchema = z.object({
+  id: z.string().min(1).max(100),
+  label: LocalizedTextSchema,
+  description: LocalizedTextSchema,
+  inputTokens: z.number().int().nonnegative(),
+  cacheHitRate: z.number().min(0).max(1),
+  outputTokens: z.number().int().nonnegative(),
+});
+
+export const TaskPresetsFileSchema = z.object({
+  presets: z.array(TaskPresetSchema).min(1).max(20),
+});
+
+export const MeasuredBasisSchema = z.object({
+  source: z.string().min(1).max(120),
+  observedAt: z.iso.date(),
+  cacheReadShare: z.number().min(0).max(1),
+  window: z.string().min(1).max(60),
+  note: z.string().max(500),
+});
+
+export const FallbackPriceSchema = z.object({
+  inputPer1M: z.number().gt(0).lt(500),
+  cachedInputPer1M: z.number().min(0).lt(500),
+  outputPer1M: z.number().gt(0).lt(1000),
+  reasoningPer1M: z.number().min(0).lt(1000).optional(),
+});
+
+export const OverrideModelConfigSchema = z.object({
+  id: z.string().min(1).max(100),
+  displayName: z.string().min(1).max(120),
+  priceKey: z.string().min(1).max(200),
+  score: z.number().positive().max(1000),
+  scoreSource: z.string().min(1).max(120),
+  scoreVersion: z.string().max(60).optional(),
+  scoreVerifiedAt: z.iso.date().optional(),
+  multiplierOverride: z.number().min(0.5).max(300).nullable(),
+  multiplierFallback: z.number().min(0.5).max(300),
+  multiplierRatio: z.number().positive().max(300).optional(),
+  multiplierSource: z.enum(['override', 'community']),
+  multiplierVerifiedAt: z.iso.date().optional(),
+  matchTokens: z.array(z.string().min(1).max(120)).max(10).optional(),
+  fallbackPrice: FallbackPriceSchema,
+});
+
+export const OverridePlanConfigSchema = z.object({
+  id: z.string().min(1).max(100),
+  providerId: z.string().min(1).max(100),
+  name: z.string().min(1).max(120),
+  priceUsd: z.number().positive().max(100000),
+  annualPriceUsd: z.number().positive().max(100000).optional(),
+  tierBucket: TierBucketSchema.optional(),
+  tierRatioFrom: z
+    .object({
+      planId: z.string().min(1).max(100),
+      ratio: z.number().positive().max(300),
+    })
+    .nullable(),
+  measuredMonthlyMultiplier: z.number().min(0.5).max(300).optional(),
+  models: z.array(OverrideModelConfigSchema).max(50),
+});
+
+export const OverridesFileSchema = z.object({
+  providers: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        name: z.string().min(1).max(120),
+        color: z.string().min(1).max(32),
+      })
+    )
+    .min(1),
+  measuredBasis: MeasuredBasisSchema.optional(),
+  sources: z.array(SourceEntrySchema).max(20).optional(),
+  plans: z.array(OverridePlanConfigSchema).min(1).max(100),
+});
+
 export const DataHealthSchema = z.object({
   pricesStatus: z.enum(['ok', 'partial', 'fallback']),
   multipliersStatus: z.enum(['ok', 'partial', 'fallback']),
   fallbackUsedCount: z.number().int().min(0).max(100000),
+  staleMultiplierCount: z.number().int().min(0),
 });
 
 export type DataHealth = z.infer<typeof DataHealthSchema>;
 
 export const PlansLatestSchema = z.object({
   schemaVersion: z.literal(1),
-  updatedAt: z.string().min(1).max(40),
-  measuredBasis: z
-    .object({
-      source: z.string().min(1).max(120),
-      observedAt: z.string().min(1).max(40),
-      cacheReadShare: z.number().min(0).max(1),
-      window: z.string().min(1).max(60),
-      note: z.string().max(500),
-    })
-    .optional(),
+  updatedAt: z.iso.datetime(),
+  sourceHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  measuredBasis: MeasuredBasisSchema.optional(),
   dataHealth: DataHealthSchema,
   sources: z.array(SourceEntrySchema).min(1).max(20),
   plans: z.array(PlanEntrySchema).min(1).max(100),
@@ -187,7 +268,7 @@ export const PlansLatestSchema = z.object({
 export type PlansLatest = z.infer<typeof PlansLatestSchema>;
 
 export const PricesSnapshotSchema = z.object({
-  updatedAt: z.string().min(1).max(40),
+  updatedAt: z.iso.datetime(),
   source: z.string().min(1).max(200),
   license: z.string().min(1).max(64),
   models: z.record(
@@ -196,6 +277,7 @@ export const PricesSnapshotSchema = z.object({
       inputPer1M: z.number().gt(0).lt(500),
       cachedInputPer1M: z.number().min(0).lt(500),
       outputPer1M: z.number().gt(0).lt(1000),
+      reasoningPer1M: z.number().min(0).lt(1000).optional(),
       priceOrigin: PriceOriginSchema,
     })
   ),

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { PlansLatest } from '../../src/lib/types.ts';
 
 export interface AaScoreEntry {
@@ -8,14 +9,21 @@ export interface AaScoreEntry {
   verifiedAt: string;
 }
 
-/**
- * Parse an Artificial Analysis Intelligence Index JSON export.
- * Only used when AA_INDEX_URL is explicitly configured; the public index version
- * must be verified before overwriting curated scores (see report 03g / C6).
- */
+export const APPROVED_AA_VERSION = 'v5.1.1';
+const DateSchema = z.iso.date();
+
+function isVerifiedDate(value: unknown): value is string {
+  return typeof value === 'string' && DateSchema.safeParse(value).success;
+}
+
+/** Parse only the explicitly approved, dated Artificial Analysis index export. */
 export function parseAaIndexJson(raw: unknown): AaScoreEntry[] {
   if (!raw || typeof raw !== 'object') return [];
   const container = raw as { models?: unknown; data?: unknown; version?: unknown; updatedAt?: unknown };
+  const version = container.version;
+  const verifiedAt = container.updatedAt;
+  if (version !== APPROVED_AA_VERSION || !isVerifiedDate(verifiedAt)) return [];
+
   const list = Array.isArray(container.models)
     ? container.models
     : Array.isArray(container.data)
@@ -23,9 +31,6 @@ export function parseAaIndexJson(raw: unknown): AaScoreEntry[] {
       : Array.isArray(raw)
         ? raw
         : [];
-  const version = typeof container.version === 'string' ? container.version : 'unverified';
-  const verifiedAt =
-    typeof container.updatedAt === 'string' ? container.updatedAt.slice(0, 10) : '';
 
   const entries: AaScoreEntry[] = [];
   for (const item of list) {
@@ -38,16 +43,20 @@ export function parseAaIndexJson(raw: unknown): AaScoreEntry[] {
       modelId,
       score,
       effort: typeof rec.effort === 'string' ? rec.effort : 'max',
-      version,
+      version: APPROVED_AA_VERSION,
       verifiedAt,
     });
   }
   return entries;
 }
 
-/** Merge verified AA scores into matching model entries without touching missing models. */
+/** Merge only verified AA scores into matching model entries. */
 export function mergeAaScores(plans: PlansLatest, scores: AaScoreEntry[]): PlansLatest {
-  const byId = new Map(scores.map((s) => [s.modelId.toLowerCase(), s]));
+  const byId = new Map(
+    scores
+      .filter((entry) => entry.version === APPROVED_AA_VERSION && isVerifiedDate(entry.verifiedAt))
+      .map((entry) => [entry.modelId.toLowerCase(), entry])
+  );
   return {
     ...plans,
     plans: plans.plans.map((plan) => ({
@@ -60,7 +69,7 @@ export function mergeAaScores(plans: PlansLatest, scores: AaScoreEntry[]): Plans
           score: entry.score,
           scoreSource: 'Artificial Analysis Intelligence Index',
           scoreVersion: entry.version,
-          scoreVerifiedAt: entry.verifiedAt || model.scoreVerifiedAt,
+          scoreVerifiedAt: entry.verifiedAt,
         };
       }),
     })),

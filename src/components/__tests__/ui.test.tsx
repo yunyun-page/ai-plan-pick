@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { AdSlot } from '../AdSlot.tsx';
 import { ControlBar } from '../ControlBar.tsx';
 import { DecisionTools } from '../DecisionTools.tsx';
+import { ComparisonTable } from '../ComparisonTable.tsx';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
 import { TRANSLATIONS } from '../../lib/i18n.ts';
 import { computeComparisonRows } from '../../lib/calculator.ts';
@@ -76,10 +77,26 @@ describe('UI components', () => {
       />
     );
     expect(screen.getByText(`${t.keepCancelVerdict}: ${t.verdictKeep}`)).toBeTruthy();
+    expect(document.body.textContent).toContain('100,000k tokens');
     fireEvent.click(screen.getByLabelText(t.keepCancelCheaper));
     expect(screen.getByText(`${t.keepCancelVerdict}: ${t.verdictCancel}`)).toBeTruthy();
     fireEvent.click(screen.getByLabelText(t.keepCancelCore));
     expect(screen.getByText(`${t.keepCancelVerdict}: ${t.verdictTest}`)).toBeTruthy();
+  });
+
+  it('keeps the comparison anchor available in the empty state', () => {
+    render(
+      <ComparisonTable
+        rows={[]}
+        activeTab="20"
+        mode="balanced"
+        metric="tasks"
+        lang="en"
+        t={t}
+      />
+    );
+    expect(document.getElementById('comparison-table')).not.toBeNull();
+    expect(document.getElementById('comparison-table')?.getAttribute('tabindex')).toBe('-1');
   });
 
   it('catches render errors in ErrorBoundary', () => {

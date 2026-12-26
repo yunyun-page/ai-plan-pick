@@ -27,11 +27,18 @@ export function InfoSections({
 }: InfoSectionsProps) {
   const locale = lang === 'ko' ? 'ko-KR' : 'en-US';
   const updatedDate = updatedAt.slice(0, 10);
+  const staleCount = dataHealth.staleMultiplierCount ?? 0;
   const healthOk =
     !fetchError &&
     dataHealth.pricesStatus === 'ok' &&
     dataHealth.multipliersStatus === 'ok' &&
-    dataHealth.fallbackUsedCount === 0;
+    dataHealth.fallbackUsedCount === 0 &&
+    staleCount === 0;
+  const healthLabel = healthOk
+    ? t.summaryHealthOk
+    : staleCount > 0
+      ? `${t.summaryHealthStale} (${staleCount})`
+      : t.summaryHealthFallback;
 
   return (
     <div className="space-y-8">
@@ -63,7 +70,7 @@ export function InfoSections({
             ) : (
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            {healthOk ? t.summaryHealthOk : t.summaryHealthFallback}
+            {healthLabel}
           </span>
         </div>
       </div>
@@ -174,15 +181,30 @@ monthlyTasks = (planPrice × multiplier) / taskCost`}
                 />
               </a>
               <div className="flex items-center gap-2 text-xs">
-                <span
-                  className="rounded-[6px] px-2 py-0.5 font-semibold"
-                  style={{
-                    backgroundColor: 'var(--badge-bg)',
-                    color: 'var(--badge-text)',
-                  }}
-                >
-                  {src.license}
-                </span>
+                {src.licenseUrl ? (
+                  <a
+                    href={src.licenseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-[6px] px-2 py-0.5 font-semibold hover:underline"
+                    style={{
+                      backgroundColor: 'var(--badge-bg)',
+                      color: 'var(--badge-text)',
+                    }}
+                  >
+                    {src.license}
+                  </a>
+                ) : (
+                  <span
+                    className="rounded-[6px] px-2 py-0.5 font-semibold"
+                    style={{
+                      backgroundColor: 'var(--badge-bg)',
+                      color: 'var(--badge-text)',
+                    }}
+                  >
+                    {src.license}
+                  </span>
+                )}
                 {src.modified && (
                   <span className="text-[var(--text-muted)]">{t.modifiedBadge}</span>
                 )}

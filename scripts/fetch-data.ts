@@ -2,9 +2,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  OverridesFileSchema,
   PlansLatestSchema,
   PricesSnapshotSchema,
-  type OverridesFile,
+  TaskPresetsFileSchema,
   type PlansLatest,
 } from '../src/lib/types.ts';
 import {
@@ -18,6 +19,7 @@ import {
 } from './lib/parsers.ts';
 import { mergeAaScores, parseAaIndexJson } from './lib/aa-index.ts';
 import { buildFreshnessRows, buildGapRows, freshnessToCsv } from './lib/reports.ts';
+import { hashSourceJson } from './lib/source-hash.ts';
 
 const LITELLM_URL =
   'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
@@ -39,6 +41,14 @@ async function loadJsonFile<T>(filePath: string): Promise<T | null> {
   }
 }
 
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 async function main() {
   const overridesPath = path.join(ROOT_DIR, 'data', 'overrides.json');
   const publicDataDir = path.join(ROOT_DIR, 'public', 'data');
@@ -47,11 +57,22 @@ async function main() {
   // Bundled offline snapshot lives under src/ so Vite can import it without warnings.
   const snapshotOutPath = path.join(ROOT_DIR, 'src', 'data', 'plans-snapshot.json');
 
-  const overrides = await loadJsonFile<OverridesFile>(overridesPath);
-  if (!overrides || !Array.isArray(overrides.plans)) {
-    console.error(`[fetch-data] Fatal: missing or invalid ${overridesPath}`);
+  const rawOverrides = await loadJsonFile<unknown>(overridesPath);
+  const parsedOverrides = OverridesFileSchema.safeParse(rawOverrides);
+  if (!parsedOverrides.success) {
+    console.error(`[fetch-data] Fatal: invalid ${overridesPath}`, parsedOverrides.error);
     process.exit(1);
   }
+  const overrides = parsedOverrides.data;
+
+  const presetsPath = path.join(ROOT_DIR, 'data', 'task-presets.json');
+  const rawPresets = await loadJsonFile<unknown>(presetsPath);
+  const parsedPresets = TaskPresetsFileSchema.safeParse(rawPresets);
+  if (!parsedPresets.success) {
+    console.error(`[fetch-data] Fatal: invalid ${presetsPath}`, parsedPresets.error);
+    process.exit(1);
+  }
+  const sourceHash = hashSourceJson({ overrides, taskPresets: parsedPresets.data });
 
   let previousPlans: PlansLatest | null = null;
   const rawPrev = await loadJsonFile<unknown>(plansOutPath);
@@ -131,6 +152,7 @@ async function main() {
     parsedRows,
     previousPlans,
     nowIso,
+    sourceHash,
     pricesFetchOk,
     multipliersFetchOk,
   });
@@ -148,6 +170,9 @@ async function main() {
             inputPer1M: resolvedModel.inputPer1M,
             cachedInputPer1M: resolvedModel.cachedInputPer1M,
             outputPer1M: resolvedModel.outputPer1M,
+            ...(resolvedModel.reasoningPer1M !== undefined
+              ? { reasoningPer1M: resolvedModel.reasoningPer1M }
+              : {}),
             priceOrigin: resolvedModel.priceOrigin,
           };
         }
@@ -162,16 +187,24 @@ async function main() {
     models: snapshotModels,
   });
 
-  // C6: AA index scores are opt-in until the index version is independently verified.
-  let finalPlans = mergedPlans;
+  // AA scores are accepted only from HTTPS sources with the approved version/date.
+  let finalPlans = PlansLatestSchema.parse(mergedPlans);
   const aaIndexUrl = process.env.AA_INDEX_URL;
-  if (aaIndexUrl) {
-    const aaRes = await fetchWithRetry(aaIndexUrl, 15000, 2);
+  const verifiedAaUrl = aaIndexUrl && isHttpsUrl(aaIndexUrl) ? aaIndexUrl : null;
+  if (aaIndexUrl && !verifiedAaUrl) {
+    console.warn('[fetch-data] AA_INDEX_URL must be a valid HTTPS URL; skipping AA merge.');
+  }
+  if (verifiedAaUrl) {
+    const aaRes = await fetchWithRetry(verifiedAaUrl, 15000, 2);
     if (aaRes.ok && aaRes.text) {
       try {
         const scores = parseAaIndexJson(JSON.parse(aaRes.text));
-        if (scores.length > 0) finalPlans = mergeAaScores(mergedPlans, scores);
-        console.log(`[fetch-data] Applied ${scores.length} AA score entries.`);
+        if (scores.length > 0) {
+          finalPlans = PlansLatestSchema.parse(mergeAaScores(finalPlans, scores));
+          console.log(`[fetch-data] Applied ${scores.length} verified AA score entries.`);
+        } else {
+          console.warn('[fetch-data] No approved AA version/date found; keeping curated scores.');
+        }
       } catch (err) {
         console.warn('[fetch-data] Failed to parse AA index JSON:', err);
       }
@@ -180,11 +213,24 @@ async function main() {
     }
   }
 
-  // C4: data freshness and gaps reports (data_freshness / data_gaps equivalent).
+  // Validate the final artifact before deriving health and writing any outputs.
+  finalPlans = PlansLatestSchema.parse(finalPlans);
+  const freshnessRows = buildFreshnessRows(finalPlans, nowIso);
+  const staleMultiplierCount = freshnessRows.filter(
+    (row) => typeof row.staleDays === 'number' && row.staleDays > 30
+  ).length;
+  finalPlans = PlansLatestSchema.parse({
+    ...finalPlans,
+    dataHealth: { ...finalPlans.dataHealth, staleMultiplierCount },
+  });
+
+  // IDE rows are reported separately because they are not ingested into main plans.
   const ideRows =
     markdownRes.ok && markdownRes.text ? parseAwesomeIdePlanMarkdown(markdownRes.text) : [];
-  const freshnessCsv = freshnessToCsv(buildFreshnessRows(finalPlans, nowIso));
-  const gapCsv = buildGapRows(finalPlans, { ideRowCount: ideRows.length, nowIso }).join('\n') + '\n';
+  const freshnessCsv = freshnessToCsv(freshnessRows);
+  const gapCsv =
+    buildGapRows(finalPlans, { ideRowCount: ideRows.length, nowIso, ideIngested: false }).join('\n') +
+    '\n';
 
   const plansJson = JSON.stringify(finalPlans, null, 2) + '\n';
 
@@ -197,7 +243,7 @@ async function main() {
   await writeFile(path.join(publicDataDir, 'data-gaps.csv'), gapCsv, 'utf-8');
 
   console.log(
-    `[fetch-data] Done. pricesStatus=${mergedPlans.dataHealth.pricesStatus}, multipliersStatus=${mergedPlans.dataHealth.multipliersStatus}, fallbackUsedCount=${mergedPlans.dataHealth.fallbackUsedCount}, plans=${mergedPlans.plans.length}`
+    `[fetch-data] Done. pricesStatus=${finalPlans.dataHealth.pricesStatus}, multipliersStatus=${finalPlans.dataHealth.multipliersStatus}, fallbackUsedCount=${finalPlans.dataHealth.fallbackUsedCount}, staleMultiplierCount=${finalPlans.dataHealth.staleMultiplierCount}, plans=${finalPlans.plans.length}`
   );
 }
 

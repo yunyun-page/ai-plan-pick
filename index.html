@@ -5,14 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="color-scheme" content="light dark" />
-    <script>
-      try {
-        var saved = localStorage.getItem('color-scheme');
-        if (saved === 'light' || saved === 'dark') {
-          document.querySelector('meta[name="color-scheme"]').content = saved;
-        }
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
     <title>AiPlanPick — Compare $20, $100 &amp; $200 AI Plans by Real Task Volume</title>
     <meta
       name="description"

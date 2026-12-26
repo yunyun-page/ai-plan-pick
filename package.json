@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "fetch-data": "tsx scripts/fetch-data.ts"
+    "fetch-data": "tsx scripts/fetch-data.ts",
+    "validate:data": "tsx scripts/validate-generated.ts"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T10:39:34.366Z",
+  "updatedAt": "2026-12-26T11:59:58.992Z",
+  "sourceHash": "67e7cca24ef07ea1bfcab4dcbdbfdc0053872d83af1e54518f7c212a0d15a231",
   "measuredBasis": {
     "source": "Wokey coding-plan comparison (wokey.ai/coding-plan-comparison)",
     "observedAt": "2026-12-21",
@@ -10,26 +11,37 @@
   },
   "dataHealth": {
     "pricesStatus": "ok",
-    "multipliersStatus": "ok",
-    "fallbackUsedCount": 0
+    "multipliersStatus": "partial",
+    "fallbackUsedCount": 1,
+    "staleMultiplierCount": 10
   },
   "sources": [
     {
       "name": "BerriAI/litellm (model_prices_and_context_window.json)",
       "license": "MIT",
       "url": "https://github.com/BerriAI/litellm",
+      "licenseUrl": "https://github.com/BerriAI/litellm/blob/main/LICENSE",
       "modified": true
     },
     {
       "name": "pydantic/genai-prices",
       "license": "MIT",
       "url": "https://github.com/pydantic/genai-prices",
+      "licenseUrl": "https://github.com/pydantic/genai-prices/blob/main/LICENSE",
       "modified": true
     },
     {
       "name": "mahonzhan/awesome-coding-plan",
       "license": "CC BY 4.0",
       "url": "https://github.com/mahonzhan/awesome-coding-plan",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modified": true
+    },
+    {
+      "name": "Wokey coding-plan comparison",
+      "license": "CC BY 4.0",
+      "url": "https://wokey.ai/coding-plan-comparison",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "modified": true
     }
   ],
@@ -49,20 +61,13 @@
           "score": 64,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 8,
           "cachedInputPer1M": 0.4,
           "outputPer1M": 40,
           "multiplier": 18,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "gpt-6.2-sol",
@@ -70,20 +75,13 @@
           "score": 57.3,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
           "multiplier": 9,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "gpt-6.1-terra",
@@ -91,20 +89,13 @@
           "score": 51.3,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1,
           "cachedInputPer1M": 0.05,
           "outputPer1M": 5,
           "multiplier": 9.9,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         }
       ]
     },
@@ -123,20 +114,13 @@
           "score": 64,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 8,
           "cachedInputPer1M": 0.4,
           "outputPer1M": 40,
           "multiplier": 42.8,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "gpt-6.2-sol",
@@ -144,20 +128,13 @@
           "score": 57.3,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
           "multiplier": 21.4,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "gpt-6.1-terra",
@@ -165,20 +142,13 @@
           "score": 51.3,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1,
           "cachedInputPer1M": 0.05,
           "outputPer1M": 5,
           "multiplier": 23.54,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         }
       ]
     },
@@ -197,20 +167,13 @@
           "score": 64,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 8,
           "cachedInputPer1M": 0.4,
           "outputPer1M": 40,
           "multiplier": 25.6,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "gpt-6.2-sol",
@@ -218,20 +181,13 @@
           "score": 57.3,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
           "multiplier": 12.8,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "gpt-6.1-terra",
@@ -239,20 +195,13 @@
           "score": 51.3,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1,
           "cachedInputPer1M": 0.05,
           "outputPer1M": 5,
           "multiplier": 14.08,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-12-18",
-          "windows": {
-            "h5": 0.924,
-            "weekly": 6.15,
-            "monthly": 24.62
-          }
+          "lastVerifiedAt": "2026-12-21"
         }
       ]
     },
@@ -272,20 +221,13 @@
           "score": 59,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
           "multiplier": 46,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-11-24",
-          "windows": {
-            "h5": 1.9,
-            "weekly": 11.9,
-            "monthly": 47.6
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "claude-sonnet-5-5",
@@ -293,20 +235,13 @@
           "score": 55.5,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
           "multiplier": 32.2,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-11-24",
-          "windows": {
-            "h5": 1.9,
-            "weekly": 11.9,
-            "monthly": 47.6
-          }
+          "lastVerifiedAt": "2026-12-21"
         }
       ]
     },
@@ -325,20 +260,13 @@
           "score": 59,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
           "multiplier": 34,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-11-24",
-          "windows": {
-            "h5": 1.9,
-            "weekly": 11.9,
-            "monthly": 47.6
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "claude-sonnet-5-5",
@@ -346,20 +274,13 @@
           "score": 55.5,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
           "multiplier": 23.8,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-11-24",
-          "windows": {
-            "h5": 1.9,
-            "weekly": 11.9,
-            "monthly": 47.6
-          }
+          "lastVerifiedAt": "2026-12-21"
         }
       ]
     },
@@ -378,20 +299,13 @@
           "score": 59,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
           "multiplier": 44.3,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-11-24",
-          "windows": {
-            "h5": 1.9,
-            "weekly": 11.9,
-            "monthly": 47.6
-          }
+          "lastVerifiedAt": "2026-12-21"
         },
         {
           "id": "claude-sonnet-5-5",
@@ -399,20 +313,13 @@
           "score": 55.5,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
           "multiplier": 31.01,
           "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-21",
-          "upstreamVerifiedAt": "2026-11-24",
-          "windows": {
-            "h5": 1.9,
-            "weekly": 11.9,
-            "monthly": 47.6
-          }
+          "lastVerifiedAt": "2026-12-21"
         }
       ]
     },
@@ -431,7 +338,6 @@
           "score": 60,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
@@ -452,7 +358,6 @@
           "score": 62,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 3,
           "cachedInputPer1M": 0.15,
           "outputPer1M": 15,
@@ -473,7 +378,6 @@
           "score": 54.1,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1.5,
           "cachedInputPer1M": 0.075,
           "outputPer1M": 7.5,
@@ -505,7 +409,6 @@
           "score": 60,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
@@ -526,7 +429,6 @@
           "score": 62,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 3,
           "cachedInputPer1M": 0.15,
           "outputPer1M": 15,
@@ -547,20 +449,12 @@
           "score": 54.1,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1.5,
           "cachedInputPer1M": 0.075,
           "outputPer1M": 7.5,
-          "multiplier": 14.33,
-          "multiplierOrigin": "community",
-          "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-26",
-          "upstreamVerifiedAt": "2026-11-19",
-          "windows": {
-            "h5": 3.84,
-            "weekly": 8.96,
-            "monthly": 14.33
-          }
+          "multiplier": 15.5,
+          "multiplierOrigin": "fallback",
+          "priceOrigin": "litellm"
         }
       ]
     },
@@ -579,7 +473,6 @@
           "score": 60,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
@@ -589,9 +482,9 @@
           "lastVerifiedAt": "2026-12-26",
           "upstreamVerifiedAt": "2026-11-24",
           "windows": {
-            "h5": 1.01,
-            "weekly": 3.87,
-            "monthly": 15.49
+            "h5": 1.21,
+            "weekly": 4.64,
+            "monthly": 18.58
           }
         },
         {
@@ -600,7 +493,6 @@
           "score": 62,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 3,
           "cachedInputPer1M": 0.15,
           "outputPer1M": 15,
@@ -610,9 +502,9 @@
           "lastVerifiedAt": "2026-12-26",
           "upstreamVerifiedAt": "2026-11-21",
           "windows": {
-            "h5": 1.46,
-            "weekly": 5.18,
-            "monthly": 20.72
+            "h5": 1.75,
+            "weekly": 6.21,
+            "monthly": 24.85
           }
         },
         {
@@ -621,7 +513,6 @@
           "score": 54.1,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1.5,
           "cachedInputPer1M": 0.075,
           "outputPer1M": 7.5,
@@ -631,9 +522,9 @@
           "lastVerifiedAt": "2026-12-26",
           "upstreamVerifiedAt": "2026-11-13",
           "windows": {
-            "h5": 1.53,
-            "weekly": 5.34,
-            "monthly": 21.36
+            "h5": 1.84,
+            "weekly": 6.41,
+            "monthly": 25.62
           }
         }
       ]
@@ -653,7 +544,6 @@
           "score": 46.4,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.5,
           "outputPer1M": 6,
@@ -684,7 +574,6 @@
           "score": 46.4,
           "scoreSource": "curated",
           "scoreVersion": "curated",
-          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.5,
           "outputPer1M": 6,
@@ -694,8 +583,8 @@
           "lastVerifiedAt": "2026-12-26",
           "upstreamVerifiedAt": "2026-11-03",
           "windows": {
-            "weekly": 7.7,
-            "monthly": 30.8
+            "weekly": 9.24,
+            "monthly": 36.96
           }
         }
       ]

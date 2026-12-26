@@ -48,14 +48,18 @@ export function Footer({ t, sources }: FooterProps) {
                     {src.name}
                   </a>{' '}
                   (
-                  <a
-                    href="https://creativecommons.org/licenses/by/4.0/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:text-[var(--text-primary)]"
-                  >
-                    {src.license}
-                  </a>
+                  {src.licenseUrl ? (
+                    <a
+                      href={src.licenseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-[var(--text-primary)]"
+                    >
+                      {src.license}
+                    </a>
+                  ) : (
+                    <span>{src.license}</span>
+                  )}
                   )
                 </span>
               ))}

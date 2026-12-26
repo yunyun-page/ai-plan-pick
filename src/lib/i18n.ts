@@ -81,6 +81,7 @@ export interface Translations {
   summaryUpdated: string;
   summaryHealthOk: string;
   summaryHealthFallback: string;
+  summaryHealthStale: string;
   fetchErrorBanner: string;
   methodologyTitle: string;
   methodologyIntro: string;
@@ -178,6 +179,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     belowCutline: 'Below cutline',
     origins: {
       override: 'Measured',
+      manual: 'Manual',
       scaled: 'Scaled',
       community: 'Community',
       fallback: 'Cached',
@@ -194,6 +196,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     summaryUpdated: 'Data updated',
     summaryHealthOk: 'Live sync OK',
     summaryHealthFallback: 'Fallback active',
+    summaryHealthStale: 'Stale data',
     fetchErrorBanner: 'Could not refresh the latest data. Showing the last verified snapshot.',
     methodologyTitle: 'Methodology',
     methodologyIntro:
@@ -207,7 +210,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       'Budget tabs group plans by subscription price: $20 = $19.99–$30, $100 = $90–$120, $200 = $190–$300. Plans outside these ranges appear only in Best Tier.',
     sourcesTitle: 'Data Sources & Open Licenses',
     sourcesNote:
-      'All pricing and multiplier datasets are derived from open-licensed repositories, validated with Zod schemas, and reprocessed by AiPlanPick with outlier guards and manual overrides.',
+      'Pricing, community multiplier, and measured datasets are derived from open-licensed sources, validated with Zod schemas, and reprocessed by AiPlanPick. Source and license links are provided below.',
     modifiedBadge: 'Modified / reprocessed',
     faqTitle: 'Frequently Asked Questions',
     faqs: [
@@ -311,6 +314,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     belowCutline: '컷라인 미달',
     origins: {
       override: '실측',
+      manual: '수동',
       scaled: '환산',
       community: '커뮤니티',
       fallback: '보존값',
@@ -327,6 +331,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     summaryUpdated: '최종 갱신',
     summaryHealthOk: '정상 동기화',
     summaryHealthFallback: '폴백 유지',
+    summaryHealthStale: '오래된 데이터',
     fetchErrorBanner: '최신 데이터를 갱신하지 못했습니다. 마지막으로 검증된 스냅샷을 표시합니다.',
     methodologyTitle: '계산 방법론 (Methodology)',
     methodologyIntro:
@@ -340,7 +345,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       '예산 탭은 구독 가격대로 묶입니다: $20 = $19.99–$30, $100 = $90–$120, $200 = $190–$300. 범위 밖 요금제는 Best Tier에서만 표시됩니다.',
     sourcesTitle: '데이터 출처 및 라이선스',
     sourcesNote:
-      '모든 단가 및 배수 데이터는 오픈 라이선스 저장소에서 자동 수집되며, 이상치 검증과 수동 보정(overrides)을 거쳐 AiPlanPick이 재가공하여 제공합니다.',
+      'API 단가, 커뮤니티 배수, 실측 데이터는 오픈 라이선스 출처에서 수집·검증·재가공됩니다. 출처와 라이선스 링크를 아래에 제공합니다.',
     modifiedBadge: '변경/재가공됨',
     faqTitle: '자주 묻는 질문 (FAQ)',
     faqs: [

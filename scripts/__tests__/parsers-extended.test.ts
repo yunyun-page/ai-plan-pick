@@ -17,6 +17,7 @@ const THREE_WINDOW_MD = `
 `;
 
 const IDE_MD = `
+## AI IDE/Plugin Plan
 | 厂商 | 价格(mo) | 官方说明 | 额度价值(mo)/Tokens | 额度倍率(mo) |
 |---|---|---|---|---|
 | [Cursor Pro](https://cursor.com/pricing) | $20.00 | Usage-based | >=$20 | >=1 |
@@ -99,6 +100,7 @@ describe('extended data pipeline', () => {
     expect(parsed.rows[0].windows).toEqual({ h5: 1.9, weekly: 11.9, monthly: 47.6 });
     expect(parsed.rows[0].upstreamUpdatedAt).toBe('2026-11-24');
     expect(parseAwesomeIdePlanMarkdown(IDE_MD)[0].cleanName).toContain('Cursor Pro');
+    expect(parseAwesomeIdePlanMarkdown(THREE_WINDOW_MD)).toEqual([]);
   });
 
   it('replaces marketing tier ratios with measured monthly multiples', () => {
@@ -115,7 +117,9 @@ describe('extended data pipeline', () => {
     const ultra = merged.plans.find((p) => p.id === 'anthropic-max-200')!;
     expect(pro.models[0].multiplier).toBe(46);
     expect(pro.models[0].lastVerifiedAt).toBe('2026-12-21');
+    expect(pro.models[0].windows).toBeUndefined();
     expect(ultra.models[0].multiplier).toBe(44.3);
+    expect(ultra.models[0].windows).toBeUndefined();
     expect(ultra.models[0].multiplierOrigin).toBe('override');
     expect(effectivePriceUsd(pro, 'annual')).toBe(17);
     expect(effectivePriceUsd(pro, 'monthly')).toBe(20);
@@ -140,5 +144,19 @@ describe('extended data pipeline', () => {
     expect(merged.plans[0].models[0].score).toBe(65);
     expect(merged.plans[0].models[0].scoreVersion).toBe('v5.1.1');
     expect(merged.plans[0].models[0].scoreSource).toBe('Artificial Analysis Intelligence Index');
+  });
+
+  it('rejects AA payloads without the approved version and verification date', () => {
+    expect(
+      parseAaIndexJson({
+        version: 'v5.0.0',
+        updatedAt: '2026-12-26',
+        models: [{ id: 'claude-opus-5-5', score: 65 }],
+      })
+    ).toEqual([]);
+    expect(parseAaIndexJson({ models: [{ id: 'claude-opus-5-5', score: 65 }] })).toEqual([]);
+    expect(
+      parseAaIndexJson({ version: 'v5.1.1', updatedAt: 'not-a-date', models: [] })
+    ).toEqual([]);
   });
 });

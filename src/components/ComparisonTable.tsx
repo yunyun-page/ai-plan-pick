@@ -42,14 +42,26 @@ export function ComparisonTable({
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
-        {t.emptyState}
+      <div
+        id="comparison-table"
+        role="tabpanel"
+        aria-labelledby={`tab-${activeTab}`}
+        tabIndex={-1}
+      >
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
+          {t.emptyState}
+        </div>
       </div>
     );
   }
 
   return (
-    <div id="comparison-table" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
+    <div
+      id="comparison-table"
+      role="tabpanel"
+      aria-labelledby={`tab-${activeTab}`}
+      tabIndex={-1}
+    >
       <div
         tabIndex={0}
         role="region"

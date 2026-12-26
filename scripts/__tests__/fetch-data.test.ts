@@ -98,6 +98,21 @@ describe('fetch-data parsers & fallback safety', () => {
     expect(aliyun?.multiplier).toBe(25);
   });
 
+  it('does not mistake US prices for multipliers', () => {
+    const markdown = `
+| 厂商 | 价格(mo) | 额度倍率(mo) |
+|---|---|---|
+| [No conversion](https://example.com) | $20 | 34.2（如果按美区价格 $99.99） |
+| [Price only](https://example.com) | $20 | 美区 $99.99 |
+| [Converted](https://example.com) | $20 | 34.2（如果按美区价格 $99.99 为 13.68） |
+`;
+    const result = parseAwesomeCodingPlanMarkdown(markdown);
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows.find((row) => row.cleanName === 'No conversion')?.multiplier).toBe(34.2);
+    expect(result.rows.find((row) => row.cleanName === 'Converted')?.multiplier).toBe(13.68);
+    expect(result.rows.some((row) => row.multiplier === 9)).toBe(false);
+  });
+
   it('handles broken/corrupted markdown without crashing and preserves previous fallback values', () => {
     const brokenMd = '<<< NOT A TABLE AT ALL >>>\n| col1 | col2 |\n| broken | NaN |';
     const parsed = parseAwesomeCodingPlanMarkdown(brokenMd);
@@ -107,7 +122,7 @@ describe('fetch-data parsers & fallback safety', () => {
     const previousPlans: PlansLatest = {
       schemaVersion: 1,
       updatedAt: '2026-12-13T03:00:00.000Z',
-      dataHealth: { pricesStatus: 'ok', multipliersStatus: 'ok', fallbackUsedCount: 0 },
+      dataHealth: { pricesStatus: 'ok', multipliersStatus: 'ok', fallbackUsedCount: 0, staleMultiplierCount: 0 },
       sources: [
         { name: 'BerriAI/litellm', license: 'MIT', url: 'https://github.com/BerriAI/litellm', modified: true },
       ],
@@ -167,7 +182,7 @@ describe('fetch-data parsers & fallback safety', () => {
     const previousPlans: PlansLatest = {
       schemaVersion: 1,
       updatedAt: '2026-12-13T03:00:00.000Z',
-      dataHealth: { pricesStatus: 'ok', multipliersStatus: 'ok', fallbackUsedCount: 0 },
+      dataHealth: { pricesStatus: 'ok', multipliersStatus: 'ok', fallbackUsedCount: 0, staleMultiplierCount: 0 },
       sources: [
         { name: 'BerriAI/litellm', license: 'MIT', url: 'https://github.com/BerriAI/litellm', modified: true },
       ],
@@ -249,6 +264,7 @@ describe('fetch-data parsers & fallback safety', () => {
     expect(pro?.models[0].multiplier).toBe(47.6);
     // ratio 20 / ($200 / $20) = 2x -> 47.6 * 2 = 95.2
     expect(max20?.models[0].multiplier).toBe(95.2);
+    expect(max20?.models[0].windows?.monthly).toBe(95.2);
     expect(max20?.models[0].multiplierOrigin).toBe('scaled');
   });
 
@@ -338,5 +354,63 @@ describe('fetch-data parsers & fallback safety', () => {
 
     expect(merged.plans[0].tierBucket).toBe('20');
     expect(merged.plans[0].models[0].priceOrigin).toBe('genai-prices');
+  });
+
+  it('invalidates previous generated values when the source hash changes', () => {
+    const row = {
+      rawName: 'Claude Pro (claude-opus-5.5)',
+      cleanName: 'Claude Pro (claude-opus-5.5)',
+      priceUsd: 20,
+      multiplier: 47.6,
+    };
+    const previous = mergePlanData({
+      overrides: SAMPLE_OVERRIDES,
+      litellmPrices: {},
+      parsedRows: [row],
+      previousPlans: null,
+      nowIso: '2026-12-14T03:00:00.000Z',
+      sourceHash: 'a'.repeat(64),
+      pricesFetchOk: false,
+      multipliersFetchOk: true,
+    });
+    const sameInput = mergePlanData({
+      overrides: SAMPLE_OVERRIDES,
+      litellmPrices: {},
+      parsedRows: [],
+      previousPlans: previous,
+      nowIso: '2026-12-15T03:00:00.000Z',
+      sourceHash: 'a'.repeat(64),
+      pricesFetchOk: false,
+      multipliersFetchOk: false,
+    });
+    expect(sameInput.plans[0].models[0].multiplier).toBe(47.6);
+
+    const changedInput = mergePlanData({
+      overrides: SAMPLE_OVERRIDES,
+      litellmPrices: {},
+      parsedRows: [],
+      previousPlans: previous,
+      nowIso: '2026-12-15T03:00:00.000Z',
+      sourceHash: 'b'.repeat(64),
+      pricesFetchOk: false,
+      multipliersFetchOk: false,
+    });
+    expect(changedInput.plans[0].models[0].multiplier).toBe(40);
+  });
+
+  it('keeps provider-qualified GenAI prices distinct and rejects ambiguous bare IDs', () => {
+    const providers = [
+      {
+        id: 'a',
+        models: [{ id: 'shared', prices: { input_mtok: { base: 1 }, output_mtok: { base: 2 } } }],
+      },
+      {
+        id: 'b',
+        models: [{ id: 'shared', prices: { input_mtok: { base: 3 }, output_mtok: { base: 4 } } }],
+      },
+    ];
+    expect(extractGenaiPrices(providers, ['shared'])).toEqual({});
+    expect(extractGenaiPrices(providers, ['a/shared'])['a/shared'].inputPer1M).toBe(1);
+    expect(extractGenaiPrices(providers, ['b/shared'])['b/shared'].inputPer1M).toBe(3);
   });
 });

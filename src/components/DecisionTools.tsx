@@ -208,7 +208,7 @@ function BreakEven({
       </p>
       <p className="text-[11px] text-[var(--text-muted)]">
         {billing === 'annual' ? t.billingAnnual : t.billingMonthly} ·{' '}
-        {Math.round(monthlyTokensM * 10).toLocaleString(locale)}k tokens
+        {Math.round(monthlyTokensM * 1000).toLocaleString(locale)}k tokens
       </p>
     </section>
   );

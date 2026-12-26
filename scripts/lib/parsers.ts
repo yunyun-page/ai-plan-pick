@@ -152,24 +152,42 @@ export function extractGenaiPrices(
   const result: Record<string, ExtractedPrice> = {};
   if (!Array.isArray(rawProviders)) return result;
 
-  // Build map of bare model id -> prices object
+  // Index both provider-qualified and bare IDs. Ambiguous bare IDs must not
+  // silently select whichever provider happened to be parsed last.
   const byModelId = new Map<string, Record<string, unknown>>();
+  const ambiguousKeys = new Set<string>();
+  const setPrice = (key: string, prices: Record<string, unknown>) => {
+    const normalized = key.toLowerCase();
+    const existing = byModelId.get(normalized);
+    if (existing && existing !== prices) ambiguousKeys.add(normalized);
+    else byModelId.set(normalized, prices);
+  };
+
   for (const prov of rawProviders) {
     if (!prov || typeof prov !== 'object') continue;
-    const models = (prov as { models?: unknown }).models;
+    const provider = prov as { id?: unknown; models?: unknown };
+    const models = provider.models;
     if (!Array.isArray(models)) continue;
+    const providerId = typeof provider.id === 'string' ? provider.id : '';
     for (const m of models) {
       if (!m || typeof m !== 'object') continue;
       const rec = m as { id?: unknown; prices?: unknown };
       if (typeof rec.id === 'string' && rec.prices && typeof rec.prices === 'object') {
-        byModelId.set(rec.id.toLowerCase(), rec.prices as Record<string, unknown>);
+        const prices = rec.prices as Record<string, unknown>;
+        if (providerId) setPrice(`${providerId}/${rec.id}`, prices);
+        setPrice(rec.id, prices);
       }
     }
   }
 
   for (const key of requiredKeys) {
-    const bare = key.includes('/') ? key.slice(key.indexOf('/') + 1) : key;
-    const prices = byModelId.get(key.toLowerCase()) ?? byModelId.get(bare.toLowerCase());
+    const normalizedKey = key.toLowerCase();
+    const bare = key.includes('/') ? key.slice(key.indexOf('/') + 1).toLowerCase() : normalizedKey;
+    const candidateKeys = key.includes('/') ? [normalizedKey] : [normalizedKey, bare];
+    const prices = candidateKeys
+      .filter((candidate) => !ambiguousKeys.has(candidate))
+      .map((candidate) => byModelId.get(candidate))
+      .find((candidate) => candidate !== undefined);
     if (!prices) continue;
 
     const inputPer1M = roundTo(readNumericPrice(prices.input_mtok), 6);
@@ -251,29 +269,30 @@ function extractUsdPrice(cell: string): number | null {
 function extractMultiplier(cell: string): number | null {
   if (!cell || cell === '/' || cell === '-') return null;
 
-  // Prefer US-price converted multiplier when explicitly noted (e.g. "34.2（如果按美区价格 $99.99 为 13.68）")
-  const usMultiplierMatch = cell.match(/美区[^0-9]*\$?[0-9.,]+[^0-9]*([0-9]+(?:\.[0-9]+)?)/);
-  if (usMultiplierMatch) {
-    const val = Number(usMultiplierMatch[1]);
-    if (Number.isFinite(val) && val >= 0.5 && val <= 300) {
-      return val;
+  // Only an explicit conversion marker may turn a US price into a multiplier.
+  // A price by itself (for example "美区 $99.99") is not a multiplier.
+  if (cell.includes('美区')) {
+    const converted = cell.match(/(?:为|=|=>|折合)\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/);
+    if (converted) {
+      const val = Number(converted[1]);
+      if (Number.isFinite(val) && val >= 0.5 && val <= 300) return val;
     }
   }
 
-  // Otherwise strip parenthetical notes like "(无折扣时5)" or "（...）" first
-  const withoutParens = cell
+  // Remove notes and price expressions before looking for the primary number.
+  const withoutNotes = cell
     .replace(/\([^)]*\)/g, ' ')
     .replace(/（[^）]*）/g, ' ')
+    .replace(/美区\s*(?:价格|价)?\s*\$?\s*[0-9]+(?:\.[0-9]+)?/g, ' ')
+    .replace(/\$\s*[0-9]+(?:\.[0-9]+)?/g, ' ')
     .replace(/[~×xX]/g, ' ')
     .trim();
 
-  const match = withoutParens.match(/([0-9]+(?:\.[0-9]+)?)/);
+  const match = withoutNotes.match(/([0-9]+(?:\.[0-9]+)?)/);
   if (!match) return null;
 
   const val = Number(match[1]);
-  if (!Number.isFinite(val) || val < 0.5 || val > 300) {
-    return null;
-  }
+  if (!Number.isFinite(val) || val < 0.5 || val > 300) return null;
   return val;
 }
 
@@ -408,32 +427,47 @@ function extractUpstreamDate(rawName: string): string | undefined {
   return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
 }
 
-/** Parse the separate "AI IDE/Plugin Plan" table from awesome-coding-plan (C4). */
+/** Parse only the IDE/Plugin section, never the main coding-plan table. */
 export function parseAwesomeIdePlanMarkdown(markdown: string): ParsedPlanRow[] {
   if (!markdown || typeof markdown !== 'string') return [];
   const lines = markdown.split(/\r?\n/);
-  const blocks: string[][] = [];
+  const blocks: Array<{ lines: string[]; section: string }> = [];
   let current: string[] = [];
-  for (const line of lines) {
-    if (line.trim().startsWith('|')) current.push(line);
-    else if (current.length > 0) {
-      blocks.push(current);
+  let section = '';
+  const flush = () => {
+    if (current.length > 0) {
+      blocks.push({ lines: current, section });
       current = [];
     }
+  };
+
+  for (const line of lines) {
+    const heading = line.match(/^#{1,6}\s+(.+)$/);
+    if (heading) {
+      flush();
+      section = heading[1];
+      continue;
+    }
+    if (line.trim().startsWith('|')) current.push(line);
+    else flush();
   }
-  if (current.length > 0) blocks.push(current);
+  flush();
 
   for (const block of blocks) {
-    if (block.length < 3) continue;
-    const headers = splitMarkdownRow(block[0]).map(normalizeHeader);
+    if (block.lines.length < 3) continue;
+    const headers = splitMarkdownRow(block.lines[0]).map(normalizeHeader);
+    const isIdeSection = /IDE|plugin|插件/i.test(block.section);
+    const isIdeHeader = headers.some((header) => /IDE|plugin|插件/i.test(header));
+    if (!isIdeSection && !isIdeHeader) continue;
+
     const nameCol = headers.findIndex((h) => h.includes('厂商') || h.includes('provider'));
     const priceCol = headers.findIndex((h) => h.includes('价格') || h.includes('price'));
     const multiplierCol = headers.findIndex((h) => h.includes('额度倍率') || h.includes('multiplier'));
     if (nameCol < 0 || priceCol < 0 || multiplierCol < 0) continue;
 
     const rows: ParsedPlanRow[] = [];
-    for (let i = 2; i < block.length; i++) {
-      const cells = splitMarkdownRow(block[i]);
+    for (let i = 2; i < block.lines.length; i++) {
+      const cells = splitMarkdownRow(block.lines[i]);
       if (cells.length <= multiplierCol) continue;
       const rawName = cells[nameCol] ?? '';
       const cleanName = cleanNameCell(rawName);
@@ -456,6 +490,19 @@ function clampMultiplier(val: number): number {
   return Math.min(300, Math.max(0.5, roundTo(val, 2)));
 }
 
+function scaleWindows(
+  windows: WindowMultipliers | undefined,
+  factor: number,
+  monthly: number
+): WindowMultipliers | undefined {
+  if (!windows) return undefined;
+  return {
+    ...(windows.h5 !== undefined ? { h5: clampMultiplier(windows.h5 * factor) } : {}),
+    ...(windows.weekly !== undefined ? { weekly: clampMultiplier(windows.weekly * factor) } : {}),
+    monthly,
+  };
+}
+
 export interface MergePlanDataInput {
   overrides: OverridesFile;
   litellmPrices: Record<string, ExtractedPrice>;
@@ -463,6 +510,7 @@ export interface MergePlanDataInput {
   parsedRows: ParsedPlanRow[];
   previousPlans: PlansLatest | null;
   nowIso: string;
+  sourceHash?: string;
   pricesFetchOk: boolean;
   multipliersFetchOk: boolean;
 }
@@ -475,6 +523,7 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
     parsedRows,
     previousPlans,
     nowIso,
+    sourceHash,
     pricesFetchOk,
     multipliersFetchOk,
   } = input;
@@ -482,14 +531,18 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
   const verifiedDate = nowIso.slice(0, 10);
   const providerMap = new Map(overrides.providers.map((p) => [p.id, p]));
 
-  // Map previous models by planId -> modelId
+  // Reuse previous values only when the hand-edited inputs are unchanged.
+  // Otherwise a corrected match token or override can inherit stale provenance.
+  const canReusePrevious = !previousPlans || !sourceHash || previousPlans.sourceHash === sourceHash;
   const prevModelMap = new Map<string, PlanModelEntry>();
-  if (previousPlans) {
+  if (previousPlans && canReusePrevious) {
     for (const plan of previousPlans.plans) {
       for (const model of plan.models) {
         prevModelMap.set(`${plan.id}::${model.id}`, model);
       }
     }
+  } else if (previousPlans && !canReusePrevious) {
+    console.warn('[fetch-data] Source inputs changed; ignoring previous generated values.');
   }
 
   let fallbackUsedCount = 0;
@@ -542,27 +595,29 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
         fallbackUsedCount++;
       }
 
-      // Resolve multiplier
+      // Resolve multiplier and keep provenance attached to the value actually used.
       let multiplier: number;
       let multiplierOrigin: MultiplierOrigin;
-      let lastVerifiedAt = verifiedDate;
+      let lastVerifiedAt: string | undefined;
+      let upstreamVerifiedAt: string | undefined;
+      let windows: WindowMultipliers | undefined;
       const matchedRow = findMatchingRow(parsedRows, mCfg.matchTokens ?? []);
 
       if (planCfg.measuredMonthlyMultiplier !== undefined) {
-        // C7: measured weekly API value replaces marketing tier ratios.
         const ratio = mCfg.multiplierRatio ?? 1;
         multiplier = clampMultiplier(planCfg.measuredMonthlyMultiplier * ratio);
         multiplierOrigin = 'override';
-        lastVerifiedAt = overrides.measuredBasis?.observedAt ?? verifiedDate;
+        lastVerifiedAt = overrides.measuredBasis?.observedAt;
       } else if (mCfg.multiplierOverride !== null) {
         multiplier = mCfg.multiplierOverride;
-        multiplierOrigin = 'override';
+        multiplierOrigin = 'manual';
+        lastVerifiedAt = mCfg.multiplierVerifiedAt;
       } else {
         totalCommunityLookups++;
         if (matchedRow) {
           const ratio = mCfg.multiplierRatio ?? 1;
           const isScaledFromFlagship = ratio !== 1;
-          const candidate = Math.min(300, Math.max(0.5, roundTo(matchedRow.multiplier * ratio, 2)));
+          const candidate = clampMultiplier(matchedRow.multiplier * ratio);
           const prevVal = prev?.multiplier;
           const isOutlier =
             prevVal !== undefined &&
@@ -574,17 +629,24 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
             );
             multiplier = prevVal;
             multiplierOrigin = 'fallback';
-            lastVerifiedAt = prev?.lastVerifiedAt ?? verifiedDate;
+            lastVerifiedAt = prev?.lastVerifiedAt;
+            upstreamVerifiedAt = prev?.upstreamVerifiedAt;
+            windows = prev?.windows ? scaleWindows(prev.windows, 1, prevVal) : undefined;
             fallbackUsedCount++;
           } else {
             multiplier = candidate;
             multiplierOrigin = isScaledFromFlagship ? 'scaled' : 'community';
+            lastVerifiedAt = verifiedDate;
+            upstreamVerifiedAt = matchedRow.upstreamUpdatedAt;
+            windows = scaleWindows(matchedRow.windows, ratio, candidate);
             liveCommunityHits++;
           }
         } else if (prev) {
           multiplier = prev.multiplier;
           multiplierOrigin = 'fallback';
           lastVerifiedAt = prev.lastVerifiedAt;
+          upstreamVerifiedAt = prev.upstreamVerifiedAt;
+          windows = prev.windows ? scaleWindows(prev.windows, 1, multiplier) : undefined;
           fallbackUsedCount++;
         } else {
           multiplier = mCfg.multiplierFallback;
@@ -598,8 +660,8 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
         displayName: mCfg.displayName,
         score: mCfg.score,
         scoreSource: mCfg.scoreSource,
-        scoreVersion: 'curated',
-        scoreVerifiedAt: verifiedDate,
+        scoreVersion: mCfg.scoreVersion ?? 'curated',
+        ...(mCfg.scoreVerifiedAt ? { scoreVerifiedAt: mCfg.scoreVerifiedAt } : {}),
         inputPer1M,
         cachedInputPer1M,
         outputPer1M,
@@ -607,11 +669,9 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
         multiplier,
         multiplierOrigin,
         priceOrigin,
-        lastVerifiedAt,
-        ...(matchedRow?.upstreamUpdatedAt
-          ? { upstreamVerifiedAt: matchedRow.upstreamUpdatedAt }
-          : {}),
-        ...(matchedRow?.windows ? { windows: matchedRow.windows } : {}),
+        ...(lastVerifiedAt ? { lastVerifiedAt } : {}),
+        ...(upstreamVerifiedAt ? { upstreamVerifiedAt } : {}),
+        ...(windows ? { windows } : {}),
       };
     });
 
@@ -654,11 +714,26 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
     const scaledModels: PlanModelEntry[] = basePlan.models.map((baseModel) => {
       const rawScaled = baseModel.multiplier * multiplierFactor;
       const clamped = clampMultiplier(rawScaled);
+      const {
+        windows: baseWindows,
+        upstreamVerifiedAt: baseUpstream,
+        lastVerifiedAt: baseLastVerifiedAt,
+        ...baseRest
+      } = baseModel;
+      const lastVerifiedAt = isMeasured
+        ? measuredBasis?.observedAt
+        : baseModel.multiplierOrigin === 'fallback' || baseModel.multiplierOrigin === 'manual'
+          ? baseLastVerifiedAt
+          : verifiedDate;
       return {
-        ...baseModel,
+        ...baseRest,
         multiplier: clamped,
         multiplierOrigin: isMeasured ? 'override' : 'scaled',
-        ...(isMeasured ? { lastVerifiedAt: measuredBasis?.observedAt ?? verifiedDate } : {}),
+        ...(lastVerifiedAt ? { lastVerifiedAt } : {}),
+        ...(!isMeasured && baseUpstream ? { upstreamVerifiedAt: baseUpstream } : {}),
+        ...(!isMeasured && baseWindows
+          ? { windows: scaleWindows(baseWindows, multiplierFactor, clamped) }
+          : {}),
       };
     });
 
@@ -699,31 +774,37 @@ export function mergePlanData(input: MergePlanDataInput): PlansLatest {
   const output: PlansLatest = {
     schemaVersion: 1,
     updatedAt: nowIso,
+    ...(sourceHash ? { sourceHash } : {}),
     ...(overrides.measuredBasis ? { measuredBasis: overrides.measuredBasis } : {}),
     dataHealth: {
       pricesStatus,
       multipliersStatus,
       fallbackUsedCount,
+      staleMultiplierCount: 0,
     },
     sources: [
       {
         name: 'BerriAI/litellm (model_prices_and_context_window.json)',
         license: 'MIT',
         url: 'https://github.com/BerriAI/litellm',
+        licenseUrl: 'https://github.com/BerriAI/litellm/blob/main/LICENSE',
         modified: true,
       },
       {
         name: 'pydantic/genai-prices',
         license: 'MIT',
         url: 'https://github.com/pydantic/genai-prices',
+        licenseUrl: 'https://github.com/pydantic/genai-prices/blob/main/LICENSE',
         modified: true,
       },
       {
         name: 'mahonzhan/awesome-coding-plan',
         license: 'CC BY 4.0',
         url: 'https://github.com/mahonzhan/awesome-coding-plan',
+        licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
         modified: true,
       },
+      ...(overrides.sources ?? []),
     ],
     plans: orderedPlans,
   };
@@ -737,8 +818,13 @@ function findMatchingRow(
 ): ParsedPlanRow | undefined {
   if (matchTokens.length === 0) return undefined;
   const loweredTokens = matchTokens.map((t) => t.toLowerCase());
-  return rows.find((row) => {
+  const matches = rows.filter((row) => {
     const hay = row.cleanName.toLowerCase();
     return loweredTokens.every((token) => hay.includes(token));
   });
+  if (matches.length > 1) {
+    console.warn(`[fetch-data] Ambiguous plan match for ${matchTokens.join(' + ')}; using fallback.`);
+    return undefined;
+  }
+  return matches[0];
 }

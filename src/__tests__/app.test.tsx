@@ -34,6 +34,31 @@ describe('App integration', () => {
     });
   });
 
+  it('uses preset defaults on a clean URL without adding a history entry', async () => {
+    const historyLength = window.history.length;
+    render(<App />);
+    await waitFor(() => {
+      expect(window.location.search).toContain('tab=20');
+    });
+    expect(window.location.search).not.toContain('in=0');
+    expect(window.location.search).not.toContain('cache=0');
+    expect(window.location.search).not.toContain('out=0');
+    expect(window.history.length).toBe(historyLength);
+    expect(document.body.textContent).not.toContain('~0 tasks');
+    expect(document.body.textContent).toMatch(/~[1-9][\d,]* tasks/);
+  });
+
+  it('clamps task parameters to the visible control ranges', async () => {
+    window.history.replaceState(null, '', '/?in=999999&cache=1&out=0');
+    render(<App />);
+    await waitFor(() => {
+      expect(window.location.search).toContain('in=50000');
+    });
+    expect(window.location.search).toContain('cache=0.95');
+    expect(window.location.search).toContain('out=200');
+    expect(document.body.textContent).not.toContain('~0 tasks');
+  });
+
   it('restores tab and billing state on browser back navigation', async () => {
     window.history.replaceState(null, '', '/?tab=200&mode=sota&billing=annual');
     render(<App />);

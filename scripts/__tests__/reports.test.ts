@@ -27,7 +27,7 @@ function plans(models: PlanModelEntry[]): PlansLatest {
   return {
     schemaVersion: 1,
     updatedAt: '2026-12-26T00:00:00.000Z',
-    dataHealth: { pricesStatus: 'ok', multipliersStatus: 'ok', fallbackUsedCount: 0 },
+    dataHealth: { pricesStatus: 'ok', multipliersStatus: 'ok', fallbackUsedCount: 0, staleMultiplierCount: 0 },
     sources: [
       { name: 's', license: 'MIT', url: 'https://example.com', modified: true },
     ],
@@ -80,7 +80,11 @@ describe('freshness and gaps reports', () => {
     expect(csv).toContain('p1,fresh,litellm,override,2026-12-21,,measured,5');
     expect(csv).toContain('p1,stale,litellm,community,2026-12-26,2026-11-01,upstream,55');
 
-    const gaps = buildGapRows(data, { ideRowCount: 3, nowIso: '2026-12-26T00:00:00.000Z' });
+    const gaps = buildGapRows(data, {
+      ideRowCount: 3,
+      nowIso: '2026-12-26T00:00:00.000Z',
+      ideIngested: true,
+    });
     expect(gaps.some((r) => r.includes('stale,stale_multiplier'))).toBe(true);
     expect(gaps.some((r) => r.includes('fresh,stale_multiplier'))).toBe(false);
     expect(gaps.some((r) => r.includes('fallback,price'))).toBe(true);
@@ -92,5 +96,31 @@ describe('freshness and gaps reports', () => {
   it('reports ide_coverage gap when IDE table was not parsed', () => {
     const gaps = buildGapRows(plans([model()]), { ideRowCount: 0, nowIso: '2026-12-26T00:00:00.000Z' });
     expect(gaps.some((r) => r.includes('ide-plans,all,ide_coverage'))).toBe(true);
+  });
+
+  it('distinguishes parsed-but-not-ingested IDE rows and partial windows', () => {
+    const parsedButNotIngested = buildGapRows(plans([model()]), {
+      ideRowCount: 2,
+      nowIso: '2026-12-26T00:00:00.000Z',
+    });
+    expect(parsedButNotIngested.some((row) => row.includes('parsed but not ingested'))).toBe(true);
+
+    const partialWindows = buildGapRows(
+      plans([
+        model({
+          multiplierOrigin: 'community',
+          multiplier: 20,
+          windows: { weekly: 10, monthly: 20 },
+        }),
+      ]),
+      { ideRowCount: 0, nowIso: '2026-12-26T00:00:00.000Z', ideIngested: true }
+    );
+    expect(partialWindows.some((row) => row.includes('windows_h5'))).toBe(true);
+  });
+
+  it('does not invent a verification date for manual values', () => {
+    expect(
+      resolveFreshness(model({ multiplierOrigin: 'manual', lastVerifiedAt: undefined }), NOW_MS)
+    ).toEqual({ basis: 'manual', date: '', staleDays: '' });
   });
 });
