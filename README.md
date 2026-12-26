@@ -57,24 +57,26 @@ No standalone lint or typecheck script is defined; type-checking runs as part of
 ## Project Structure
 
 ```text
-src/            React app (main.tsx, App.tsx), components/, lib/ (calculator, tiers, types, i18n)
+src/            React app (main.tsx, App.tsx), components/ (incl. DecisionTools.tsx), lib/ (calculator, ranking, tiers, types, i18n)
 src/data/       plans-snapshot.json (bundled offline data snapshot, generated)
-scripts/        fetch-data.ts + lib/parsers.ts + tests
-data/           overrides.json (plans/models/scores/multipliers), task-presets.json
-public/         static assets, _headers, 404.html, data/ (generated JSON), robots/sitemap
+scripts/        fetch-data.ts + lib/parsers.ts + lib/aa-index.ts + tests
+data/           overrides.json (plans/models/scores/multipliers/measuredBasis), task-presets.json
+public/         static assets, _headers, 404.html, data/ (generated JSON, data-freshness.csv, data-gaps.csv), robots/sitemap
 .github/        workflows/update-data.yml (daily data update + deploy)
 ```
 
 ## Manual Calibration (`data/overrides.json`)
 
-`data/overrides.json` is the source of truth for plans, model mappings, benchmark scores, official tier scaling ratios, and manual overrides.
+`data/overrides.json` is the source of truth for plans, model mappings, benchmark scores, official tier scaling ratios, measured plan multipliers, annual pricing, and manual overrides.
 
 - **Override a multiplier**: Set `multiplierOverride` to a number (e.g., `25.0`) instead of `null`. Override values always take precedence over community-parsed values and are labeled `Measured` (`실측`).
+- **Measured tier multipliers (`measuredMonthlyMultiplier` + `measuredBasis`)**: Set a plan-level `measuredMonthlyMultiplier` (monthly API value multiple of the subscription price) to replace marketing tier ratios. For base plans it becomes the flagship model multiplier (secondary models scale by `multiplierRatio`); for scaled plans the base plan's models are re-based on the measured flagship multiplier. Top-level `measuredBasis` records the measurement source/date, cache-read share, and window, and is emitted into `plans-latest.json` and shown in the UI. Plans without it fall back to `tierRatioFrom` scaling.
+- **Annual pricing (`annualPriceUsd`)**: Optional verified monthly-equivalent price when billed annually; used by the Billing period toggle in the UI and `effectivePriceUsd()` in `src/lib/calculator.ts`. Omit it when no verified annual price exists (monthly price is kept).
 - **Map a model's API price**: Set `priceKey` to the exact model key in `BerriAI/litellm`'s `model_prices_and_context_window.json`, and provide a `fallbackPrice` for offline/error safety.
 - **Scale a higher tier automatically**: Set `tierRatioFrom: { "planId": "<base-plan-id>", "ratio": <usage-ratio> }` with `"models": []`. The fetcher automatically scales the base plan's models using `baseMultiplier * (ratio / (planPrice / basePrice))` and labels them `Scaled` (`환산`).
 - **Task presets**: Edit `data/task-presets.json` to adjust default input tokens, prompt cache hit rates, or output tokens.
 
-After editing `data/overrides.json`, run `npm run fetch-data` to regenerate `public/data/prices.json` and `public/data/plans-latest.json` (plus `src/data/plans-snapshot.json`).
+After editing `data/overrides.json`, run `npm run fetch-data` to regenerate `public/data/prices.json`, `public/data/plans-latest.json`, `public/data/data-freshness.csv`, `public/data/data-gaps.csv` (plus `src/data/plans-snapshot.json`).
 
 ## Budget Tiers
 
