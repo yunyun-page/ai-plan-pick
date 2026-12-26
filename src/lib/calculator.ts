@@ -188,12 +188,13 @@ export function computeComparisonRows(
 
   const paretoAxis = (m: EvaluatedModel) => (metric === 'api-value' ? m.multiplier : m.monthlyTasks);
 
-  // Evaluate all models in candidate plans
+  // Annual billing lowers the effective price paid, not the plan's monthly quota.
+  // Quota math uses plan.priceUsd; per-dollar efficiency uses the effective price.
   const evaluatedPlans = candidatePlans.map((plan) => {
     const priceUsd = effectivePriceUsd(plan, billing);
     const evaluatedModels: EvaluatedModel[] = plan.models.map((m) => {
       const taskCost = calculateTaskCost(m, task);
-      const monthlyTasks = calculateMonthlyTasks(priceUsd, m.multiplier, taskCost);
+      const monthlyTasks = calculateMonthlyTasks(plan.priceUsd, m.multiplier, taskCost);
       const tasksPerDollar = priceUsd > 0 ? monthlyTasks / priceUsd : 0;
       return {
         ...m,
@@ -277,7 +278,7 @@ export function computeComparisonRows(
       monthlyTasks: entry.selected.model.monthlyTasks,
       displayMonthlyTasks: formatMonthlyTasks(entry.selected.model.monthlyTasks),
       tasksPerDollar: entry.selected.model.tasksPerDollar,
-      monthlyApiValueUsd: Math.round(effectivePriceUsd(entry.plan, billing) * entry.selected.model.multiplier),
+      monthlyApiValueUsd: Math.round(entry.plan.priceUsd * entry.selected.model.multiplier),
       relativePercent,
       normalizedBy,
     };

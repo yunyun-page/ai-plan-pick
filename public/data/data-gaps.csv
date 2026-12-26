@@ -14,4 +14,3 @@ xai-supergrok-30,grok-4.7,windows_h5,Upstream 5h multiplier unavailable
 xai-supergrok-30,grok-4.7,stale_multiplier,Effective multiplier data is 53 days old (> 30d)
 xai-supergrok-heavy-200,grok-4.7,windows_h5,Upstream 5h multiplier unavailable
 xai-supergrok-heavy-200,grok-4.7,stale_multiplier,Effective multiplier data is 53 days old (> 30d)
-ide-plans,all,ide_coverage,IDE/Plugin plan rows parsed but not ingested into main dataset

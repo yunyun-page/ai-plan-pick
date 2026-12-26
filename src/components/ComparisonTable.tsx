@@ -2,6 +2,7 @@ import { Fragment, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, Trophy } from 'lucide-react';
 import { formatMonthlyTasks, type ComparisonRow, type EvaluatedModel } from '../lib/calculator.ts';
+import { isStaleFreshness, resolveFreshness } from '../lib/freshness.ts';
 import type { Translations } from '../lib/i18n.ts';
 import type { CompareMetric, Lang, SelectionMode, ViewTab } from '../lib/types.ts';
 
@@ -12,6 +13,7 @@ interface ComparisonTableProps {
   metric: CompareMetric;
   lang: Lang;
   t: Translations;
+  updatedAt?: string;
 }
 
 function formatPrice(priceUsd: number): string {
@@ -32,8 +34,11 @@ export function ComparisonTable({
   metric,
   lang,
   t,
+  updatedAt,
 }: ComparisonTableProps) {
   const locale = lang === 'ko' ? 'ko-KR' : 'en-US';
+  const parsedNow = updatedAt ? Date.parse(updatedAt) : Number.NaN;
+  const referenceNowMs = Number.isFinite(parsedNow) ? parsedNow : Date.now();
   const [expandedPlanIds, setExpandedPlanIds] = useState<Record<string, boolean>>({});
 
   const toggleExpand = (planId: string) => {
@@ -91,6 +96,8 @@ export function ComparisonTable({
             {rows.map((row) => {
               const isExpanded = Boolean(expandedPlanIds[row.planId]);
               const hasMultiple = row.paretoModels.length > 1;
+              const freshness = resolveFreshness(row.model, referenceNowMs);
+              const stale = isStaleFreshness(freshness);
 
               return (
                 <Fragment key={row.planId}>
@@ -146,9 +153,33 @@ export function ComparisonTable({
                               backgroundColor: 'var(--badge-bg)',
                               color: 'var(--badge-text)',
                             }}
+                            title={`${t.verifiedAtLabel}: ${freshness.date || t.unknownVerifiedLabel}`}
                           >
                             {t.origins[row.model.multiplierOrigin]}
                           </span>
+                          {stale && (
+                            <span
+                              className="stale-badge rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold"
+                              style={{
+                                backgroundColor: 'var(--warn-bg)',
+                                color: 'var(--warn-text)',
+                              }}
+                              title={`${t.verifiedAtLabel}: ${freshness.date}`}
+                            >
+                              {t.staleBadge(freshness.staleDays as number)}
+                            </span>
+                          )}
+                          {!freshness.date && (
+                            <span
+                              className="unknown-date-badge rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold"
+                              style={{
+                                backgroundColor: 'var(--warn-bg)',
+                                color: 'var(--warn-text)',
+                              }}
+                            >
+                              {t.unknownVerifiedLabel}
+                            </span>
+                          )}
                           {row.belowCutline && (
                             <span
                               className="rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold"

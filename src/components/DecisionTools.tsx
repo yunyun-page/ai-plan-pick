@@ -1,12 +1,27 @@
 import { useMemo, useState } from 'react';
-import { effectivePriceUsd, calculateTaskCost, type ComparisonRow } from '../lib/calculator.ts';
+import {
+  computeComparisonRows,
+  effectivePriceUsd,
+  calculateTaskCost,
+  type ComparisonRow,
+} from '../lib/calculator.ts';
 import type { Translations } from '../lib/i18n.ts';
-import type { BillingPeriod, PlanEntry, TaskConfig } from '../lib/types.ts';
+import type {
+  BillingPeriod,
+  CompareMetric,
+  PlanEntry,
+  SelectionMode,
+  TaskConfig,
+  TierBucket,
+} from '../lib/types.ts';
 
 interface DecisionToolsProps {
   rows: ComparisonRow[];
   plans: PlanEntry[];
   task: TaskConfig;
+  mode: SelectionMode;
+  metric: CompareMetric;
+  cutlineRatio: number;
   billing: BillingPeriod;
   t: Translations;
   updatedAt: string;
@@ -19,11 +34,31 @@ export function DecisionTools({
   rows,
   plans,
   task,
+  mode,
+  metric,
+  cutlineRatio,
   billing,
   t,
   updatedAt,
   locale,
 }: DecisionToolsProps) {
+  const allTierRows = useMemo(() => {
+    const buckets = Array.from(
+      new Set(
+        plans
+          .map((p) => p.tierBucket)
+          .filter((b): b is Exclude<TierBucket, 'other'> => b !== 'other')
+      )
+    );
+    const byPlanId = new Map<string, ComparisonRow>();
+    for (const tab of buckets) {
+      for (const row of computeComparisonRows(plans, { tab, mode, metric, task, cutlineRatio, billing })) {
+        byPlanId.set(row.planId, row);
+      }
+    }
+    return Array.from(byPlanId.values());
+  }, [plans, mode, metric, task, cutlineRatio, billing]);
+
   return (
     <details className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
       <summary className="cursor-pointer text-[18px] font-bold text-[var(--text-primary)]">
@@ -31,7 +66,7 @@ export function DecisionTools({
       </summary>
       <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t.decisionToolsHint}</p>
       <div className="mt-4 grid gap-5 lg:grid-cols-3">
-        <QuickFinder rows={rows} billing={billing} t={t} locale={locale} />
+        <QuickFinder rows={allTierRows} metric={metric} billing={billing} t={t} locale={locale} />
         <KeepCancel plans={plans} billing={billing} t={t} updatedAt={updatedAt} />
         <BreakEven rows={rows} task={task} billing={billing} t={t} locale={locale} />
       </div>
@@ -41,18 +76,25 @@ export function DecisionTools({
 
 function QuickFinder({
   rows,
+  metric,
   billing,
   t,
   locale,
-}: Pick<DecisionToolsProps, 'rows' | 'billing' | 't' | 'locale'>) {
+}: Pick<DecisionToolsProps, 'rows' | 'metric' | 'billing' | 't' | 'locale'>) {
   const maxPrice = Math.max(300, ...rows.map((r) => r.priceUsd));
   const [budget, setBudget] = useState(25);
   const match = useMemo(
     () =>
       rows
         .filter((r) => r.priceUsd <= budget)
-        .sort((a, b) => b.relativePercent - a.relativePercent || a.priceUsd - b.priceUsd)[0],
-    [rows, budget]
+        .sort((a, b) => {
+          if (a.belowCutline !== b.belowCutline) return a.belowCutline ? 1 : -1;
+          const volA = metric === 'api-value' ? a.model.multiplier : a.monthlyTasks;
+          const volB = metric === 'api-value' ? b.model.multiplier : b.monthlyTasks;
+          if (volB !== volA) return volB - volA;
+          return b.model.score - a.model.score || a.priceUsd - b.priceUsd;
+        })[0],
+    [rows, budget, metric]
   );
 
   return (
@@ -67,6 +109,7 @@ function QuickFinder({
         </span>
         <input
           type="range"
+          aria-label={t.quickFinderBudget}
           min={0}
           max={maxPrice}
           step={5}
@@ -79,7 +122,10 @@ function QuickFinder({
         {match ? (
           <span className="font-semibold text-[var(--accent-winner-deep)]">
             {t.quickFinderMatch}: {match.planName} · ${match.priceUsd}
-            {billing === 'annual' ? '/yr-mo' : '/mo'} · {match.relativePercent}%
+            {billing === 'annual' ? '/yr-mo' : '/mo'} ·{' '}
+            {metric === 'api-value'
+              ? `×${match.model.multiplier.toFixed(1)}`
+              : t.approxTasks(match.displayMonthlyTasks.toLocaleString(locale))}
           </span>
         ) : (
           <span className="text-[var(--text-muted)]">{t.quickFinderNone}</span>
@@ -192,6 +238,7 @@ function BreakEven({
         </span>
         <input
           type="range"
+          aria-label={t.breakEvenTokens}
           min={1}
           max={2000}
           step={1}

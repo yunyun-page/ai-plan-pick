@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  IdePlansSnapshotSchema,
   OverridesFileSchema,
   PlansLatestSchema,
   PricesSnapshotSchema,
@@ -17,9 +18,9 @@ import {
   parseAwesomeIdePlanMarkdown,
   type ExtractedPrice,
 } from './lib/parsers.ts';
-import { mergeAaScores, parseAaIndexJson } from './lib/aa-index.ts';
+import { AA_SCORE_SOURCE, mergeAaScores, parseAaIndexJson, restorePreviousAaScores } from './lib/aa-index.ts';
 import { buildFreshnessRows, buildGapRows, freshnessToCsv } from './lib/reports.ts';
-import { hashSourceJson } from './lib/source-hash.ts';
+import { computeSourceHash } from './lib/source-hash.ts';
 
 const LITELLM_URL =
   'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
@@ -72,7 +73,7 @@ async function main() {
     console.error(`[fetch-data] Fatal: invalid ${presetsPath}`, parsedPresets.error);
     process.exit(1);
   }
-  const sourceHash = hashSourceJson({ overrides, taskPresets: parsedPresets.data });
+  const sourceHash = await computeSourceHash(overrides, parsedPresets.data);
 
   let previousPlans: PlansLatest | null = null;
   const rawPrev = await loadJsonFile<unknown>(plansOutPath);
@@ -195,21 +196,36 @@ async function main() {
     console.warn('[fetch-data] AA_INDEX_URL must be a valid HTTPS URL; skipping AA merge.');
   }
   if (verifiedAaUrl) {
+    let aaApplied = false;
     const aaRes = await fetchWithRetry(verifiedAaUrl, 15000, 2);
     if (aaRes.ok && aaRes.text) {
       try {
         const scores = parseAaIndexJson(JSON.parse(aaRes.text));
         if (scores.length > 0) {
           finalPlans = PlansLatestSchema.parse(mergeAaScores(finalPlans, scores));
+          aaApplied = true;
           console.log(`[fetch-data] Applied ${scores.length} verified AA score entries.`);
         } else {
-          console.warn('[fetch-data] No approved AA version/date found; keeping curated scores.');
+          console.warn('[fetch-data] No approved AA version/date found.');
         }
       } catch (err) {
         console.warn('[fetch-data] Failed to parse AA index JSON:', err);
       }
     } else {
       console.warn(`[fetch-data] Failed to fetch AA index: ${aaRes.error}`);
+    }
+    if (!aaApplied) {
+      finalPlans = PlansLatestSchema.parse(
+        restorePreviousAaScores(finalPlans, previousPlans, sourceHash)
+      );
+      const restoredCount = finalPlans.plans
+        .flatMap((p) => p.models)
+        .filter((m) => m.scoreSource === AA_SCORE_SOURCE).length;
+      console.warn(
+        restoredCount > 0
+          ? `[fetch-data] AA sync unavailable; preserved ${restoredCount} previous verified AA score(s).`
+          : '[fetch-data] AA sync unavailable and no previous verified AA scores to restore; keeping curated scores.'
+      );
     }
   }
 
@@ -224,13 +240,24 @@ async function main() {
     dataHealth: { ...finalPlans.dataHealth, staleMultiplierCount },
   });
 
-  // IDE rows are reported separately because they are not ingested into main plans.
+  // IDE/Plugin rows are published separately (not mixed into monthly coding capacity rows).
   const ideRows =
     markdownRes.ok && markdownRes.text ? parseAwesomeIdePlanMarkdown(markdownRes.text) : [];
+  const ideSnapshot = IdePlansSnapshotSchema.parse({
+    updatedAt: nowIso,
+    source: 'mahonzhan/awesome-coding-plan (AI IDE/Plugin table)',
+    license: 'CC BY 4.0',
+    sourceUrl: AWESOME_CODING_PLAN_URL,
+    note: 'Reference-only IDE/Plugin subscription rows; excluded from main task-capacity rows because quota units differ.',
+    rows: ideRows,
+  });
   const freshnessCsv = freshnessToCsv(freshnessRows);
   const gapCsv =
-    buildGapRows(finalPlans, { ideRowCount: ideRows.length, nowIso, ideIngested: false }).join('\n') +
-    '\n';
+    buildGapRows(finalPlans, {
+      ideRowCount: ideRows.length,
+      nowIso,
+      ideIngested: ideRows.length > 0,
+    }).join('\n') + '\n';
 
   const plansJson = JSON.stringify(finalPlans, null, 2) + '\n';
 
@@ -239,6 +266,7 @@ async function main() {
   await writeFile(pricesOutPath, JSON.stringify(pricesSnapshot, null, 2) + '\n', 'utf-8');
   await writeFile(plansOutPath, plansJson, 'utf-8');
   await writeFile(snapshotOutPath, plansJson, 'utf-8');
+  await writeFile(path.join(publicDataDir, 'ide-plans.json'), JSON.stringify(ideSnapshot, null, 2) + '\n', 'utf-8');
   await writeFile(path.join(publicDataDir, 'data-freshness.csv'), freshnessCsv, 'utf-8');
   await writeFile(path.join(publicDataDir, 'data-gaps.csv'), gapCsv, 'utf-8');
 

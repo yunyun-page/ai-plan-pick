@@ -10,6 +10,7 @@ export interface AaScoreEntry {
 }
 
 export const APPROVED_AA_VERSION = 'v5.1.1';
+export const AA_SCORE_SOURCE = 'Artificial Analysis Intelligence Index';
 const DateSchema = z.iso.date();
 
 function isVerifiedDate(value: unknown): value is string {
@@ -67,9 +68,54 @@ export function mergeAaScores(plans: PlansLatest, scores: AaScoreEntry[]): Plans
         return {
           ...model,
           score: entry.score,
-          scoreSource: 'Artificial Analysis Intelligence Index',
+          scoreSource: AA_SCORE_SOURCE,
           scoreVersion: entry.version,
           scoreVerifiedAt: entry.verifiedAt,
+        };
+      }),
+    })),
+  };
+}
+
+/** Restore previously verified AA scores when a re-fetch fails and inputs are unchanged. */
+export function restorePreviousAaScores(
+  currentPlans: PlansLatest,
+  previousPlans: PlansLatest | null,
+  sourceHash?: string
+): PlansLatest {
+  if (!previousPlans || !sourceHash || previousPlans.sourceHash !== sourceHash) {
+    return currentPlans;
+  }
+  const prevAaByKey = new Map<string, { score: number; scoreVersion: string; scoreVerifiedAt: string }>();
+  for (const plan of previousPlans.plans) {
+    for (const model of plan.models) {
+      if (
+        model.scoreSource === AA_SCORE_SOURCE &&
+        model.scoreVersion === APPROVED_AA_VERSION &&
+        isVerifiedDate(model.scoreVerifiedAt)
+      ) {
+        prevAaByKey.set(`${plan.id}::${model.id}`, {
+          score: model.score,
+          scoreVersion: model.scoreVersion,
+          scoreVerifiedAt: model.scoreVerifiedAt,
+        });
+      }
+    }
+  }
+
+  return {
+    ...currentPlans,
+    plans: currentPlans.plans.map((plan) => ({
+      ...plan,
+      models: plan.models.map((model) => {
+        const prev = prevAaByKey.get(`${plan.id}::${model.id}`);
+        if (!prev) return model;
+        return {
+          ...model,
+          score: prev.score,
+          scoreSource: AA_SCORE_SOURCE,
+          scoreVersion: prev.scoreVersion,
+          scoreVerifiedAt: prev.scoreVerifiedAt,
         };
       }),
     })),

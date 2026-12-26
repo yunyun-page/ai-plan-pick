@@ -284,3 +284,21 @@ export const PricesSnapshotSchema = z.object({
 });
 
 export type PricesSnapshot = z.infer<typeof PricesSnapshotSchema>;
+
+export const IdePlanRowSchema = z.object({
+  rawName: z.string().min(1).max(500),
+  cleanName: z.string().min(1).max(200),
+  priceUsd: z.number().positive().max(100000).nullable(),
+  multiplier: z.number().min(0.5).max(300),
+});
+
+export const IdePlansSnapshotSchema = z.object({
+  updatedAt: z.iso.datetime(),
+  source: z.string().min(1).max(200),
+  license: z.string().min(1).max(64),
+  sourceUrl: z.string().url().max(500),
+  note: z.string().max(300),
+  rows: z.array(IdePlanRowSchema).max(200),
+});
+
+export type IdePlansSnapshot = z.infer<typeof IdePlansSnapshotSchema>;

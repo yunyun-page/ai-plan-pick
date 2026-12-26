@@ -337,6 +337,49 @@ describe('calculator.ts', () => {
     expect(googleBalanced?.model.id).toBe('neon');
   });
 
+  it('keeps monthly quota and API value unchanged on annual billing while improving tasks per dollar', () => {
+    const plans: PlanEntry[] = [
+      {
+        id: 'anthropic-pro-20',
+        providerId: 'anthropic',
+        providerName: 'Anthropic',
+        providerColor: '#D97757',
+        name: 'Claude Pro',
+        priceUsd: 20,
+        annualPriceUsd: 17,
+        tierBucket: '20',
+        models: [
+          {
+            id: 'opus',
+            displayName: 'Opus',
+            score: 90,
+            inputPer1M: 4,
+            cachedInputPer1M: 0.2,
+            outputPer1M: 20,
+            multiplier: 46,
+            multiplierOrigin: 'override',
+            priceOrigin: 'litellm',
+            lastVerifiedAt: '2026-12-21',
+          },
+        ],
+      },
+    ];
+    const options = {
+      tab: '20' as const,
+      mode: 'sota' as const,
+      task: { inputTokens: 15000, cacheHitRate: 0.7, outputTokens: 2000 },
+    };
+    const monthly = computeComparisonRows(plans, { ...options, billing: 'monthly' })[0];
+    const annual = computeComparisonRows(plans, { ...options, billing: 'annual' })[0];
+
+    expect(annual.priceUsd).toBe(17);
+    expect(annual.monthlyTasks).toBe(monthly.monthlyTasks);
+    expect(annual.monthlyApiValueUsd).toBe(monthly.monthlyApiValueUsd);
+    expect(annual.monthlyApiValueUsd).toBe(920);
+    expect(annual.relativePercent).toBe(monthly.relativePercent);
+    expect(annual.tasksPerDollar).toBeCloseTo(monthly.tasksPerDollar * (20 / 17), 6);
+  });
+
   it('ranks passing plans above below-cutline plans and eliminates Carbon when dominated by Neon', () => {
     const plans: PlanEntry[] = [
       {

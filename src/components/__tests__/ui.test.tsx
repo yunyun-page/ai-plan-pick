@@ -70,6 +70,9 @@ describe('UI components', () => {
         rows={rows}
         plans={data.plans}
         task={{ inputTokens: 15000, cacheHitRate: 0.7, outputTokens: 2000 }}
+        mode="sota"
+        metric="tasks"
+        cutlineRatio={0.9}
         billing="monthly"
         t={t}
         updatedAt={data.updatedAt}
@@ -82,6 +85,69 @@ describe('UI components', () => {
     expect(screen.getByText(`${t.keepCancelVerdict}: ${t.verdictCancel}`)).toBeTruthy();
     fireEvent.click(screen.getByLabelText(t.keepCancelCore));
     expect(screen.getByText(`${t.keepCancelVerdict}: ${t.verdictTest}`)).toBeTruthy();
+  });
+
+  it('recommends across all price tiers in QuickFinder regardless of the active table rows', () => {
+    render(
+      <DecisionTools
+        rows={rows}
+        plans={data.plans}
+        task={{ inputTokens: 15000, cacheHitRate: 0.7, outputTokens: 2000 }}
+        mode="sota"
+        metric="tasks"
+        cutlineRatio={0.9}
+        billing="monthly"
+        t={t}
+        updatedAt={data.updatedAt}
+        locale="en-US"
+      />
+    );
+    const budgetSlider = screen.getByLabelText(t.quickFinderBudget);
+    fireEvent.change(budgetSlider, { target: { value: '150' } });
+    expect(document.body.textContent).toMatch(
+      new RegExp(`${t.quickFinderMatch}: (Claude Max 5x|ChatGPT Pro 5x)`)
+    );
+
+    fireEvent.change(budgetSlider, { target: { value: '10' } });
+    expect(screen.getByText(t.quickFinderNone)).toBeTruthy();
+  });
+
+  it('updates the break-even verdict across low and high monthly token usage', () => {
+    render(
+      <DecisionTools
+        rows={rows}
+        plans={data.plans}
+        task={{ inputTokens: 15000, cacheHitRate: 0.7, outputTokens: 2000 }}
+        mode="sota"
+        metric="tasks"
+        cutlineRatio={0.9}
+        billing="monthly"
+        t={t}
+        updatedAt={data.updatedAt}
+        locale="en-US"
+      />
+    );
+    fireEvent.change(screen.getByLabelText(t.breakEvenTokens), { target: { value: '1' } });
+    expect(screen.getByText(t.breakEvenApi)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(t.breakEvenTokens), { target: { value: '2000' } });
+    expect(screen.getByText(t.breakEvenSubscription)).toBeTruthy();
+  });
+
+  it('shows stale badges on rows whose multiplier exceeds 30 days', () => {
+    render(
+      <ComparisonTable
+        rows={rows}
+        activeTab="20"
+        mode="balanced"
+        metric="tasks"
+        lang="en"
+        t={t}
+        updatedAt="2026-12-26T00:00:00.000Z"
+      />
+    );
+    const staleBadges = document.querySelectorAll('.stale-badge');
+    expect(staleBadges.length).toBeGreaterThan(0);
+    expect(staleBadges[0].textContent).toContain('Stale');
   });
 
   it('keeps the comparison anchor available in the empty state', () => {

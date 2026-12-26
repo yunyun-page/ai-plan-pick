@@ -69,6 +69,9 @@ export interface Translations {
   colMonthlyTasks: string;
   winnerBadge: string;
   belowCutline: string;
+  staleBadge: (days: number) => string;
+  verifiedAtLabel: string;
+  unknownVerifiedLabel: string;
   origins: Record<MultiplierOrigin, string>;
   approxTasks: (n: string) => string;
   perDollarSub: (n: string) => string;
@@ -177,6 +180,9 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     colMonthlyTasks: 'Est. Monthly Tasks',
     winnerBadge: '#1 Best',
     belowCutline: 'Below cutline',
+    staleBadge: (days) => `Stale (${days}d)`,
+    verifiedAtLabel: 'Multiplier verified',
+    unknownVerifiedLabel: 'Verification date unknown',
     origins: {
       override: 'Measured',
       manual: 'Manual',
@@ -312,6 +318,9 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     colMonthlyTasks: '월 예상 작업량',
     winnerBadge: '1등',
     belowCutline: '컷라인 미달',
+    staleBadge: (days) => `${days}일 경과`,
+    verifiedAtLabel: '배수 검증일',
+    unknownVerifiedLabel: '검증일 미상',
     origins: {
       override: '실측',
       manual: '수동',

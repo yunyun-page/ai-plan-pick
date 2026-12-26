@@ -1,8 +1,11 @@
-import type { PlanModelEntry, PlansLatest } from '../../src/lib/types.ts';
+import type { PlansLatest } from '../../src/lib/types.ts';
+import {
+  STALE_GAP_THRESHOLD_DAYS,
+  resolveFreshness,
+  type FreshnessBasis,
+} from '../../src/lib/freshness.ts';
 
-export const STALE_GAP_THRESHOLD_DAYS = 30;
-
-export type FreshnessBasis = 'measured' | 'manual' | 'upstream' | 'fetch' | 'unknown';
+export { STALE_GAP_THRESHOLD_DAYS, resolveFreshness };
 
 export interface FreshnessRow {
   planId: string;
@@ -13,43 +16,6 @@ export interface FreshnessRow {
   upstreamUpdatedAt: string;
   freshnessBasis: FreshnessBasis;
   staleDays: number | '';
-}
-
-function daysBetween(nowMs: number, iso: string | undefined): number | '' {
-  if (!iso) return '';
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return '';
-  return Math.max(0, Math.floor((nowMs - ms) / 86_400_000));
-}
-
-/** Pick the date that actually backs the multiplier value. */
-export function resolveFreshness(
-  model: PlanModelEntry,
-  nowMs: number
-): { basis: FreshnessBasis; date: string; staleDays: number | '' } {
-  if (model.multiplierOrigin === 'override') {
-    const date = model.lastVerifiedAt ?? '';
-    return { basis: 'measured', date, staleDays: daysBetween(nowMs, date) };
-  }
-  if (model.multiplierOrigin === 'manual') {
-    const date = model.lastVerifiedAt ?? '';
-    return { basis: 'manual', date, staleDays: daysBetween(nowMs, date) };
-  }
-  if (model.upstreamVerifiedAt) {
-    return {
-      basis: 'upstream',
-      date: model.upstreamVerifiedAt,
-      staleDays: daysBetween(nowMs, model.upstreamVerifiedAt),
-    };
-  }
-  if (model.lastVerifiedAt) {
-    return {
-      basis: 'fetch',
-      date: model.lastVerifiedAt,
-      staleDays: daysBetween(nowMs, model.lastVerifiedAt),
-    };
-  }
-  return { basis: 'unknown', date: '', staleDays: '' };
 }
 
 export function buildFreshnessRows(plans: PlansLatest, nowIso: string): FreshnessRow[] {
@@ -104,6 +70,7 @@ export function buildGapRows(
   plans: PlansLatest,
   options: { ideRowCount: number; nowIso: string; ideIngested?: boolean }
 ): string[] {
+  // ideIngested = IDE rows are covered in published outputs (separate public/data/ide-plans.json).
   const nowMs = Date.parse(options.nowIso);
   const rows: string[] = [];
   const addGap = (planId: string, modelId: string, gapType: string, reason: string) => {

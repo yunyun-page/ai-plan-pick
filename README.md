@@ -1,6 +1,6 @@
 # AiPlanPick
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 Compare real monthly task capacity across **$20, $100, and $200 AI subscription plans** in a single normalized comparison table (**best plan = 100%**).
 
@@ -48,22 +48,24 @@ npm run build
 | `npm run dev` | Start Vite dev server |
 | `npm run build` | Type-check (`tsc -b`) and build static bundle to `dist/` |
 | `npm run preview` | Preview the production build |
+| `npm run typecheck` | Run TypeScript project references check (`tsc -b`) |
 | `npm test` | Run Vitest suite once (`vitest run`) |
 | `npm run test:watch` | Run Vitest in watch mode |
-| `npm run fetch-data` | Refresh pricing/plan data from upstream sources |
-| `npm run validate:data` | Validate schemas, source hash, snapshot consistency, tiers and report headers |
+| `npm run fetch-data` | Refresh pricing/plan/IDE data from upstream sources |
+| `npm run validate:data` | Validate schemas, source hash (inputs + merge logic), snapshot consistency, tiers, price keys and report counts |
 
-No standalone lint or typecheck script is defined; type-checking runs as part of `npm run build`.
+No standalone lint script is defined.
 
 ## Project Structure
 
 ```text
-src/            React app (main.tsx, App.tsx), components/ (incl. DecisionTools.tsx), lib/ (calculator, ranking, tiers, types, i18n)
+src/            React app (main.tsx, App.tsx), components/ (incl. DecisionTools.tsx), lib/ (calculator, ranking, tiers, freshness, types, i18n)
 src/data/       plans-snapshot.json (bundled offline data snapshot, generated)
-scripts/        fetch-data.ts + validate-generated.ts + lib/parsers.ts + lib/aa-index.ts + tests
+scripts/        fetch-data.ts + validate-generated.ts + lib/{parsers,aa-index,reports,source-hash}.ts + tests
 data/           overrides.json (plans/models/scores/multipliers/measuredBasis), task-presets.json
-public/         static assets, _headers, 404.html, data/ (generated JSON, data-freshness.csv, data-gaps.csv), robots/sitemap
-.github/        workflows/update-data.yml (daily data update + deploy)
+public/         static assets, theme-init.js, _headers, 404.html, data/ (generated JSON incl. ide-plans.json, CSV reports), robots/sitemap
+docs/           Design / benchmark reference documents
+.github/        workflows/update-data.yml (daily data update + deploy), ci.yml (push/PR checks), deploy.yml (push deploy)
 ```
 
 ## Manual Calibration (`data/overrides.json`)
@@ -72,14 +74,19 @@ public/         static assets, _headers, 404.html, data/ (generated JSON, data-f
 
 - **Override a multiplier**: Set `multiplierOverride` to a number (e.g., `25.0`) instead of `null`. Manual values are labeled `Manual` (`수동`), not `Measured`. Set `multiplierVerifiedAt` to the real verification date; if omitted, the date is reported as unknown instead of being refreshed automatically.
 - **Measured tier multipliers (`measuredMonthlyMultiplier` + `measuredBasis`)**: Set a plan-level `measuredMonthlyMultiplier` (monthly-equivalent API value multiple of the subscription price) to replace marketing tier ratios. For base plans it becomes the flagship model multiplier (secondary models scale by `multiplierRatio`); for scaled plans the base plan's models are re-based on the measured flagship multiplier. Top-level `measuredBasis` records the measurement source/date, cache-read share, and window, and is emitted into `plans-latest.json` and shown in the UI. Weekly measurements must be converted to a monthly equivalent before being stored; the conversion is a manual calibration step. Plans without it fall back to `tierRatioFrom` scaling.
-- **Annual pricing (`annualPriceUsd`)**: Optional verified monthly-equivalent price when billed annually; used by the Billing period toggle in the UI and `effectivePriceUsd()` in `src/lib/calculator.ts`. Omit it when no verified annual price exists (monthly price is kept).
+- **Annual pricing (`annualPriceUsd`)**: Optional verified monthly-equivalent price when billed annually; used by the Billing period toggle and `effectivePriceUsd()`. Annual billing lowers only the effective subscription price paid (improving tasks-per-dollar), **not** monthly task capacity or API value, which are computed from `priceUsd * multiplier`. Omit `annualPriceUsd` when no verified annual price exists (monthly price is kept).
 - **Map a model's API price**: Set `priceKey` to the exact model key in `BerriAI/litellm`'s `model_prices_and_context_window.json`, and provide a `fallbackPrice` for offline/error safety.
 - **Scale a higher tier automatically**: Set `tierRatioFrom: { "planId": "<base-plan-id>", "ratio": <usage-ratio> }` with `"models": []`. The fetcher automatically scales the base plan's models using `baseMultiplier * (ratio / (planPrice / basePrice))` and labels them `Scaled` (`환산`).
 - **Task presets**: Edit `data/task-presets.json` to adjust default input tokens, prompt cache hit rates, or output tokens.
 - **Score provenance**: Optional `scoreVersion` and `scoreVerifiedAt` fields preserve the actual score source date. Curated scores are not stamped with the fetch date automatically.
 - **Additional sources**: Add measured-source entries to top-level `sources` with `name`, `license`, `url`, `modified`, and optionally `licenseUrl`. Unknown licenses must be marked `Unverified` rather than inferred.
 
-After editing `data/overrides.json` or `data/task-presets.json`, run `npm run fetch-data` to regenerate `public/data/prices.json`, `public/data/plans-latest.json`, `public/data/data-freshness.csv`, `public/data/data-gaps.csv` (plus `src/data/plans-snapshot.json`), then run `npm run validate:data`. The generated `sourceHash` also prevents stale previous values from being reused after these inputs change.
+After editing `data/overrides.json` or `data/task-presets.json` (or merge logic), run `npm run fetch-data` to regenerate `public/data/prices.json`, `public/data/plans-latest.json`, `public/data/ide-plans.json`, `public/data/data-freshness.csv`, `public/data/data-gaps.csv` (plus `src/data/plans-snapshot.json`), then run `npm run validate:data`. The generated `sourceHash` covers both the hand-edited inputs and the merge logic files (`parsers.ts`, `aa-index.ts`, `tiers.ts`, `source-hash.ts`) so changed logic also prevents stale previous values from being reused.
+
+**Provenance caveats**:
+- `windows` (`h5` / `weekly` / `monthly`) keep upstream community window multiples for provenance; they are not mixed into monthly capacity math because the upstream window unit bases differ (`windows.monthly` is aligned to `multiplier` only for community/scaled rows).
+- IDE/Plugin rows from the upstream README are parsed and published separately as `public/data/ide-plans.json` (CC BY 4.0, reference only) and are not mixed into the monthly task-capacity table.
+- Curated scores default to `scoreSource: curated` with the real `scoreVersion`/`scoreVerifiedAt` (never auto-stamped with fetch date). The optional `AA_INDEX_URL` sync is opt-in and currently inactive unless the GitHub Actions Variable is set to a verified HTTPS export. If a configured AA sync later fails and `sourceHash` is unchanged, previous verified AA scores are preserved instead of silently reverting.
 
 ## Budget Tiers
 
@@ -95,12 +102,13 @@ Plans outside these ranges are bucketed as `other` and appear only in **Best Tie
 
 ## Deployment
 
-Production deploys run from GitHub Actions (`.github/workflows/update-data.yml`) using Wrangler, and the static site is hosted on Cloudflare Pages project `aiplanpick` at `https://aiplanpick.yunyun.page/`. The workflow separates data updates from deployment; only the deploy job uses the protected GitHub `production` environment.
+Production deploys use Wrangler to push static `dist/` to Cloudflare Pages project `aiplanpick` (Direct Upload) at `https://aiplanpick.yunyun.page/`.
 
+- **Push deploys** (`.github/workflows/deploy.yml`): run on human `push` to `main` (and `workflow_dispatch`) and deploy the exact triggering commit (`github.sha`). Commits pushed by `GITHUB_TOKEN` in the daily data job do not re-trigger `push` workflows, avoiding double deploys.
+- **Daily scheduled deploys** (`.github/workflows/update-data.yml`): the `update` job fetches and validates data on `main`, runs tests and build, commits generated files, and exports the resulting commit SHA; the `deploy` job checks out that exact SHA and deploys it. Both `deploy.yml` and `update-data.yml` share a `production-deploy` concurrency group (`cancel-in-progress: false`) to serialize production deploys.
 - **Required repository secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
 - **Deploy command**: `npx wrangler pages deploy dist --project-name=aiplanpick --branch=main`
-- **Runtime**: Node.js 24 (`engines.node >= 24`, `actions/setup-node` with `node-version: 24`)
-- **Release protection**: both jobs are restricted to `main`; the `production` environment requires reviewer approval and allows deployments only from the `main` branch policy.
+- **Release protection**: deploy jobs use the GitHub `production` environment restricted to the `main` branch policy (no required reviewer gate, so scheduled daily deploys run unattended). Classic branch protection on `main` blocks force-pushes and branch deletion without requiring PR reviews or status checks that would block `GITHUB_TOKEN` data commits.
 
 Security and caching headers are preconfigured in `public/_headers` (including `Cache-Control: public, max-age=0, must-revalidate` for `/data/*.json`, which keeps the daily data fresh), and unknown paths return `public/404.html` with a real 404 status. The theme bootstrap is same-origin and the JSON-LD inline script is CSP-hash pinned; there is no SPA fallback because the app has no client-side routes.
 

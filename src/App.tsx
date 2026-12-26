@@ -379,6 +379,7 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
           metric={metric}
           lang={lang}
           t={t}
+          updatedAt={data.updatedAt}
         />
 
         {/* Ad Slot 1: Below main comparison table, never above */}
@@ -389,6 +390,9 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
             rows={rows}
             plans={data.plans}
             task={task}
+            mode={mode}
+            metric={metric}
+            cutlineRatio={cutlineRatio}
             billing={billing}
             t={t}
             updatedAt={data.updatedAt}
