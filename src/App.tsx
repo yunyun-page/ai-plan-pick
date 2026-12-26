@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import presetsData from '../data/task-presets.json';
 import bundledPlans from './data/plans-snapshot.json';
 import { computeComparisonRows } from './lib/calculator.ts';
@@ -10,6 +10,7 @@ import {
 import { TRANSLATIONS } from './lib/i18n.ts';
 import {
   PlansLatestSchema,
+  type BillingPeriod,
   type CompareMetric,
   type Lang,
   type PlansLatest,
@@ -23,8 +24,14 @@ import { Header } from './components/Header.tsx';
 import { ControlBar } from './components/ControlBar.tsx';
 import { ComparisonTable } from './components/ComparisonTable.tsx';
 import { AdSlot } from './components/AdSlot.tsx';
-import { InfoSections } from './components/InfoSections.tsx';
 import { Footer } from './components/Footer.tsx';
+
+const LazyInfoSections = lazy(() =>
+  import('./components/InfoSections.tsx').then((m) => ({ default: m.InfoSections }))
+);
+const LazyDecisionTools = lazy(() =>
+  import('./components/DecisionTools.tsx').then((m) => ({ default: m.DecisionTools }))
+);
 
 const FALLBACK_PRESET: TaskPreset = {
   id: 'coding-agent',
@@ -45,6 +52,7 @@ const PRESETS: TaskPreset[] =
 const TABS: ViewTab[] = ['20', '100', '200', 'best-tier'];
 const MODES: SelectionMode[] = ['balanced', 'sota'];
 const METRICS: CompareMetric[] = ['tasks', 'api-value'];
+const BILLINGS: BillingPeriod[] = ['monthly', 'annual'];
 const DATA_FETCH_TIMEOUT_MS = 8000;
 
 function getInitialLang(): Lang {
@@ -62,6 +70,7 @@ interface UrlState {
   mode: SelectionMode;
   metric: CompareMetric;
   cutlineRatio: number;
+  billing: BillingPeriod;
   presetId: string;
   task: TaskConfig;
 }
@@ -97,6 +106,9 @@ function readUrlState(): UrlState {
       cutlineParam <= CUTLINE_MAX_PERCENT / 100
         ? cutlineParam
         : DEFAULT_CUTLINE_RATIO,
+    billing: BILLINGS.includes(params.get('billing') as BillingPeriod)
+      ? (params.get('billing') as BillingPeriod)
+      : 'monthly',
     presetId: preset.id,
     task: {
       inputTokens: Math.max(0, numberParam('in', preset.inputTokens)),
@@ -120,10 +132,12 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
   const [initialState] = useState(readUrlState);
   const [lang, setLang] = useState<Lang>(getInitialLang);
   const [data, setData] = useState<PlansLatest>(initialPlans);
+  const [fetchError, setFetchError] = useState(false);
   const [tab, setTab] = useState<ViewTab>(initialState.tab);
   const [mode, setMode] = useState<SelectionMode>(initialState.mode);
   const [metric, setMetric] = useState<CompareMetric>(initialState.metric);
   const [cutlineRatio, setCutlineRatio] = useState<number>(initialState.cutlineRatio);
+  const [billing, setBilling] = useState<BillingPeriod>(initialState.billing);
   const [activePresetId, setActivePresetId] = useState<string>(initialState.presetId);
   const [task, setTask] = useState<TaskConfig>(initialState.task);
 
@@ -145,20 +159,26 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
     const timeoutId = window.setTimeout(() => controller.abort(), DATA_FETCH_TIMEOUT_MS);
     let cancelled = false;
 
+    setFetchError(false);
     fetch('/data/plans-latest.json', { cache: 'no-cache', signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((json) => {
-        if (cancelled || !json) return;
+        if (cancelled) return;
         const parsed = PlansLatestSchema.safeParse(json);
-        if (
-          parsed.success &&
-          Date.parse(parsed.data.updatedAt) >= Date.parse(bundledUpdatedAt)
-        ) {
+        if (!parsed.success) {
+          setFetchError(true);
+          return;
+        }
+        if (Date.parse(parsed.data.updatedAt) >= Date.parse(bundledUpdatedAt)) {
           setData(parsed.data);
         }
       })
       .catch(() => {
-        // Silently keep the bundled snapshot when offline, timed out or aborted.
+        // Keep the bundled snapshot when offline, timed out or aborted, and surface the state.
+        if (!cancelled) setFetchError(true);
       })
       .finally(() => window.clearTimeout(timeoutId));
 
@@ -175,23 +195,47 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
     Math.abs(task.cacheHitRate - activePreset.cacheHitRate) > 0.001 ||
     task.outputTokens !== activePreset.outputTokens;
 
+  // Restore the full view state on browser back/forward navigation.
+  const skipNextUrlSync = useRef(false);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const next = readUrlState();
+      skipNextUrlSync.current = true;
+      setTab(next.tab);
+      setMode(next.mode);
+      setMetric(next.metric);
+      setCutlineRatio(next.cutlineRatio);
+      setBilling(next.billing);
+      setActivePresetId(next.presetId);
+      setTask(next.task);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Keep the current view shareable: tab, mode, metric, preset, cutline and custom tokens.
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (skipNextUrlSync.current) {
+      skipNextUrlSync.current = false;
+      return;
+    }
     const params = new URLSearchParams();
     params.set('tab', tab);
     params.set('mode', mode);
     params.set('metric', metric);
     params.set('preset', activePresetId);
     params.set('cutline', String(Math.round(cutlineRatio * 100) / 100));
+    params.set('billing', billing);
     if (isCustomized) {
       params.set('in', String(task.inputTokens));
       params.set('cache', String(task.cacheHitRate));
       params.set('out', String(task.outputTokens));
     }
     const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
-    window.history.replaceState(null, '', nextUrl);
-  }, [tab, mode, metric, activePresetId, cutlineRatio, task, isCustomized]);
+    window.history.pushState(null, '', nextUrl);
+  }, [tab, mode, metric, billing, activePresetId, cutlineRatio, task, isCustomized]);
 
   const handlePresetSelect = (preset: TaskPreset) => {
     setActivePresetId(preset.id);
@@ -218,8 +262,9 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
         metric,
         task,
         cutlineRatio,
+        billing,
       }),
-    [data.plans, tab, mode, metric, task, cutlineRatio]
+    [data.plans, tab, mode, metric, task, cutlineRatio, billing]
   );
 
   const cutlineScore = rows[0]?.cutlineScore ?? 0;
@@ -236,6 +281,21 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
       <Header lang={lang} onLangChange={setLang} t={t} />
 
       <main className="mx-auto w-full max-w-[72rem] flex-1 space-y-6 px-4 py-6 sm:px-6">
+        {fetchError && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-[10px] border px-4 py-2.5 text-[13px] font-medium"
+            style={{
+              backgroundColor: 'var(--warn-bg)',
+              color: 'var(--warn-text)',
+              borderColor: 'var(--warn-text)',
+            }}
+          >
+            {t.fetchErrorBanner}
+          </div>
+        )}
+
         <ControlBar
           lang={lang}
           t={t}
@@ -245,6 +305,9 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
           onModeChange={setMode}
           metric={metric}
           onMetricChange={setMetric}
+          billing={billing}
+          onBillingChange={setBilling}
+          onWorstCase={() => setTask((prev) => ({ ...prev, cacheHitRate: 0.5 }))}
           cutlineRatio={cutlineRatio}
           cutlineScore={cutlineScore}
           onCutlineRatioChange={setCutlineRatio}
@@ -267,20 +330,43 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
         />
 
         {/* Ad Slot 1: Below main comparison table, never above */}
-        <AdSlot slotId="below-table" label={t.adPlaceholder} />
+        <AdSlot slotId="below-table" />
 
-        <InfoSections
-          lang={lang}
-          t={t}
-          task={task}
-          presets={PRESETS}
-          updatedAt={data.updatedAt}
-          dataHealth={data.dataHealth}
-          sources={data.sources}
-        />
+        <Suspense fallback={null}>
+          <LazyDecisionTools
+            rows={rows}
+            plans={data.plans}
+            task={task}
+            billing={billing}
+            t={t}
+            updatedAt={data.updatedAt}
+            locale={lang === 'ko' ? 'ko-KR' : 'en-US'}
+          />
+        </Suspense>
+
+        <Suspense
+          fallback={
+            <div
+              aria-busy="true"
+              className="h-48 animate-pulse rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+            />
+          }
+        >
+          <LazyInfoSections
+            lang={lang}
+            t={t}
+            task={task}
+            presets={PRESETS}
+            updatedAt={data.updatedAt}
+            dataHealth={data.dataHealth}
+            sources={data.sources}
+            measuredBasis={data.measuredBasis}
+            fetchError={fetchError}
+          />
+        </Suspense>
 
         {/* Ad Slot 2: Between FAQ and Footer */}
-        <AdSlot slotId="above-footer" label={t.adPlaceholder} />
+        <AdSlot slotId="above-footer" />
       </main>
 
       <Footer t={t} sources={data.sources} />

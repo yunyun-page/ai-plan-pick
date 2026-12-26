@@ -5,6 +5,13 @@
     { "id": "google", "name": "Google", "color": "#4285F4" },
     { "id": "xai", "name": "xAI", "color": "#111827" }
   ],
+  "measuredBasis": {
+    "source": "Wokey coding-plan comparison (wokey.ai/coding-plan-comparison)",
+    "observedAt": "2026-12-21",
+    "cacheReadShare": 0.92,
+    "window": "weekly",
+    "note": "Real-account median weekly API-value measurements at official list prices with fixed 92% cache-read traffic split. Marketing tier ratios (5x/20x) are not used as usage ratios."
+  },
   "plans": [
     {
       "id": "openai-plus-20",
@@ -13,6 +20,7 @@
       "priceUsd": 20,
       "tierBucket": "20",
       "tierRatioFrom": null,
+      "measuredMonthlyMultiplier": 18,
       "models": [
         {
           "id": "gpt-6.3-astra",
@@ -62,6 +70,7 @@
       "priceUsd": 100,
       "tierBucket": "100",
       "tierRatioFrom": { "planId": "openai-plus-20", "ratio": 5 },
+      "measuredMonthlyMultiplier": 42.8,
       "models": []
     },
     {
@@ -71,6 +80,7 @@
       "priceUsd": 200,
       "tierBucket": "200",
       "tierRatioFrom": { "planId": "openai-plus-20", "ratio": 15 },
+      "measuredMonthlyMultiplier": 25.6,
       "models": []
     },
     {
@@ -78,8 +88,10 @@
       "providerId": "anthropic",
       "name": "Claude Pro",
       "priceUsd": 20,
+      "annualPriceUsd": 17,
       "tierBucket": "20",
       "tierRatioFrom": null,
+      "measuredMonthlyMultiplier": 46,
       "models": [
         {
           "id": "claude-opus-5-5",
@@ -116,6 +128,7 @@
       "priceUsd": 100,
       "tierBucket": "100",
       "tierRatioFrom": { "planId": "anthropic-pro-20", "ratio": 5 },
+      "measuredMonthlyMultiplier": 34,
       "models": []
     },
     {
@@ -125,6 +138,7 @@
       "priceUsd": 200,
       "tierBucket": "200",
       "tierRatioFrom": { "planId": "anthropic-pro-20", "ratio": 20 },
+      "measuredMonthlyMultiplier": 44.3,
       "models": []
     },
     {

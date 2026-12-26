@@ -11,7 +11,7 @@
 ### 1.1 제품 정의 (README.md, src/App.tsx tagline)
 AiPlanPick은 **AI 구독제($20/$100/$200 티어)의 실질 월간 작업량을 정규화(1등=100%) 비교**하는 클라이언트 온리 React SPA.
 - 핵심 가치: "월 구독료 대비 실제 작업량"을 오픈 API 단가 + 커뮤니티 실측 배수로 환산해 비교
-- 비교 대상 제공사: OpenAI(ChatGPT Plus/Pro 5x/Pro), Anthropic(Claude Pro/Max 5x/Max 20x), Google(AI Pro/Ultra/Ultra Max), xAI(X Premium+/SuperGrok Heavy) — `data/overrides.json` plans 10개
+- 비교 대상 제공사: OpenAI(ChatGPT Plus/Pro 5x/Pro), Anthropic(Claude Pro/Max 5x/Max 20x), Google(AI Pro/Ultra/Ultra Max), xAI(X Premium+/SuperGrok Heavy) — `data/overrides.json` plans 11개
 
 ### 1.2 현재 동작하는 기능 (실제 경로 기준)
 

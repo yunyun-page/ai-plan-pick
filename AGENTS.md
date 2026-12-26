@@ -61,5 +61,5 @@ All scripts are defined in `package.json`:
 - Source attribution & licenses: API prices from BerriAI/litellm and pydantic/genai-prices (MIT); multipliers from mahonzhan/awesome-coding-plan (CC BY 4.0) — keep notices/README license section intact.
 - Hosting: Cloudflare Pages project `aiplanpick`, static `dist/` output, no SPA fallback (no client routes); unknown paths use `public/404.html` via Cloudflare Pages. `public/_headers` sets caching (`/data/*.json` must revalidate) and security headers.
 - Canonical domain: `https://aiplanpick.yunyun.page/` (update `index.html`, `public/robots.txt`, `public/sitemap.xml` together if changed).
-- Vitest only picks up `src/**/*.test.ts` and `scripts/**/*.test.ts` (node environment); existing tests are offline unit tests (calculator + parsers/merge), no live network calls.
+- Vitest picks up `src/**/*.test.{ts,tsx}` and `scripts/**/*.test.ts` (node environment by default; UI tests opt into `// @vitest-environment jsdom`). Existing tests are offline unit/UI tests (calculator, ranking, parsers/merge, AA index, AdSlot/ControlBar/DecisionTools/ErrorBoundary, App URL & fetch error), no live network calls.
 - No client-side router is configured; keep it a single-page static app (`index.html` → `src/main.tsx`).

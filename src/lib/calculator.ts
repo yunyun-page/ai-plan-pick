@@ -1,5 +1,14 @@
 import { DEFAULT_CUTLINE_RATIO } from './constants.ts';
+import {
+  computeRelativePercent,
+  dedupeBestByProvider,
+  getRankMetric,
+  sortCandidateRows,
+  type CandidateRow,
+  type NormalizedBy,
+} from './ranking.ts';
 import type {
+  BillingPeriod,
   CompareMetric,
   PlanEntry,
   PlanModelEntry,
@@ -48,6 +57,13 @@ export interface ComputeOptions {
   metric?: CompareMetric;
   task: TaskConfig;
   cutlineRatio?: number;
+  billing?: BillingPeriod;
+}
+
+export function effectivePriceUsd(plan: PlanEntry, billing: BillingPeriod = 'monthly'): number {
+  return billing === 'annual' && plan.annualPriceUsd !== undefined
+    ? plan.annualPriceUsd
+    : plan.priceUsd;
 }
 
 export { classifyTierBucket } from './tiers.ts';
@@ -156,7 +172,14 @@ export function computeComparisonRows(
   plans: PlanEntry[],
   options: ComputeOptions
 ): ComparisonRow[] {
-  const { tab, mode, metric = 'tasks', task, cutlineRatio = DEFAULT_CUTLINE_RATIO } = options;
+  const {
+    tab,
+    mode,
+    metric = 'tasks',
+    task,
+    cutlineRatio = DEFAULT_CUTLINE_RATIO,
+    billing = 'monthly',
+  } = options;
 
   const candidatePlans =
     tab === 'best-tier' ? plans : plans.filter((p) => p.tierBucket === tab);
@@ -167,10 +190,11 @@ export function computeComparisonRows(
 
   // Evaluate all models in candidate plans
   const evaluatedPlans = candidatePlans.map((plan) => {
+    const priceUsd = effectivePriceUsd(plan, billing);
     const evaluatedModels: EvaluatedModel[] = plan.models.map((m) => {
       const taskCost = calculateTaskCost(m, task);
-      const monthlyTasks = calculateMonthlyTasks(plan.priceUsd, m.multiplier, taskCost);
-      const tasksPerDollar = plan.priceUsd > 0 ? monthlyTasks / plan.priceUsd : 0;
+      const monthlyTasks = calculateMonthlyTasks(priceUsd, m.multiplier, taskCost);
+      const tasksPerDollar = priceUsd > 0 ? monthlyTasks / priceUsd : 0;
       return {
         ...m,
         taskCost,
@@ -193,12 +217,6 @@ export function computeComparisonRows(
     }
   }
 
-  interface CandidateRow {
-    plan: PlanEntry;
-    selected: SelectedModelResult;
-    paretoModels: EvaluatedModel[];
-  }
-
   let selectedRows: CandidateRow[] = [];
   for (const ep of evaluatedPlans) {
     const selected = selectBestModel(ep.paretoModels, mode, globalMaxScore, cutlineRatio, metric);
@@ -214,72 +232,33 @@ export function computeComparisonRows(
 
   // In Best Tier mode, pick 1 plan per provider with highest tasksPerDollar (or multiplier)
   if (tab === 'best-tier') {
-    const bestByProvider = new Map<string, CandidateRow>();
-    for (const row of selectedRows) {
-      const existing = bestByProvider.get(row.plan.providerId);
-      if (!existing) {
-        bestByProvider.set(row.plan.providerId, row);
-      } else {
-        const curVal =
-          metric === 'api-value'
-            ? row.selected.model.multiplier
-            : row.selected.model.tasksPerDollar;
-        const prevVal =
-          metric === 'api-value'
-            ? existing.selected.model.multiplier
-            : existing.selected.model.tasksPerDollar;
-        if (
-          curVal > prevVal ||
-          (curVal === prevVal && row.selected.model.score > existing.selected.model.score)
-        ) {
-          bestByProvider.set(row.plan.providerId, row);
-        }
-      }
-    }
-    selectedRows = Array.from(bestByProvider.values());
+    selectedRows = dedupeBestByProvider(selectedRows, metric);
   }
 
-  const normalizedBy: 'monthlyTasks' | 'tasksPerDollar' | 'multiplier' =
+  const normalizedBy: NormalizedBy =
     metric === 'api-value'
       ? 'multiplier'
       : tab === 'best-tier'
         ? 'tasksPerDollar'
         : 'monthlyTasks';
 
-  const getRankMetric = (row: CandidateRow): number => {
-    if (normalizedBy === 'multiplier') return row.selected.model.multiplier;
-    if (normalizedBy === 'tasksPerDollar') return row.selected.model.tasksPerDollar;
-    return row.selected.model.monthlyTasks;
-  };
-
-  selectedRows.sort((a, b) => {
-    // Plans passing the cutline always rank above below-cutline plans
-    if (a.selected.belowCutline !== b.selected.belowCutline) {
-      return a.selected.belowCutline ? 1 : -1;
-    }
-    const metricA = getRankMetric(a);
-    const metricB = getRankMetric(b);
-    if (metricB !== metricA) return metricB - metricA;
-    return b.selected.model.score - a.selected.model.score;
-  });
+  selectedRows = sortCandidateRows(selectedRows, normalizedBy);
 
   const firstPassing = selectedRows.find((r) => !r.selected.belowCutline);
   const referenceRow = firstPassing ?? selectedRows[0];
-  const maxMetric = referenceRow ? getRankMetric(referenceRow) : 0;
+  const maxMetric = referenceRow ? getRankMetric(referenceRow, normalizedBy) : 0;
   const cutlineScore = Math.round(globalMaxScore * cutlineRatio * 10) / 10;
 
   return selectedRows.map((entry, index) => {
-    const value = getRankMetric(entry);
     const isPassingWinner = index === 0 && !entry.selected.belowCutline && maxMetric > 0;
 
-    const relativePercent =
-      entry.selected.belowCutline && firstPassing
-        ? 0
-        : maxMetric > 0
-          ? isPassingWinner
-            ? 100
-            : Math.round((value / maxMetric) * 100)
-          : 0;
+    const relativePercent = computeRelativePercent(
+      entry,
+      isPassingWinner,
+      maxMetric,
+      firstPassing,
+      normalizedBy
+    );
 
     return {
       rank: index + 1,
@@ -289,7 +268,7 @@ export function computeComparisonRows(
       providerName: entry.plan.providerName,
       providerColor: entry.plan.providerColor,
       planName: entry.plan.name,
-      priceUsd: entry.plan.priceUsd,
+      priceUsd: effectivePriceUsd(entry.plan, billing),
       tierBucket: entry.plan.tierBucket,
       model: entry.selected.model,
       paretoModels: entry.paretoModels,
@@ -298,7 +277,7 @@ export function computeComparisonRows(
       monthlyTasks: entry.selected.model.monthlyTasks,
       displayMonthlyTasks: formatMonthlyTasks(entry.selected.model.monthlyTasks),
       tasksPerDollar: entry.selected.model.tasksPerDollar,
-      monthlyApiValueUsd: Math.round(entry.plan.priceUsd * entry.selected.model.multiplier),
+      monthlyApiValueUsd: Math.round(effectivePriceUsd(entry.plan, billing) * entry.selected.model.multiplier),
       relativePercent,
       normalizedBy,
     };

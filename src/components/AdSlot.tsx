@@ -1,16 +1,11 @@
 interface AdSlotProps {
   slotId: string;
-  label: string;
 }
 
-export function AdSlot({ slotId, label }: AdSlotProps) {
-  return (
-    <aside
-      aria-label={label}
-      data-ad-slot={slotId}
-      className="flex min-h-[90px] w-full items-center justify-center rounded-[16px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-whisper-low)] px-4 py-3 text-xs font-medium text-[var(--text-muted)]"
-    >
-      <span>{label}</span>
-    </aside>
-  );
+/**
+ * 수익화가 결정되기 전까지 광고 영역을 노출하지 않는다.
+ * 슬롯 위치 마커만 DOM에 남겨 향후 광고 삽입 지점을 유지한다.
+ */
+export function AdSlot({ slotId }: AdSlotProps) {
+  return <div data-ad-slot={slotId} hidden aria-hidden="true" />;
 }

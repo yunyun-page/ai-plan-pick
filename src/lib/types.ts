@@ -12,6 +12,7 @@ export type PriceOrigin =
   | 'fallback'
   | 'override';
 export type Lang = 'en' | 'ko';
+export type BillingPeriod = 'monthly' | 'annual';
 
 export interface LocalizedText {
   en: string;
@@ -47,6 +48,21 @@ export interface FallbackPrice {
   inputPer1M: number;
   cachedInputPer1M: number;
   outputPer1M: number;
+  reasoningPer1M?: number;
+}
+
+export interface MeasuredBasis {
+  source: string;
+  observedAt: string;
+  cacheReadShare: number;
+  window: string;
+  note: string;
+}
+
+export interface WindowMultipliers {
+  h5?: number;
+  weekly?: number;
+  monthly?: number;
 }
 
 export interface OverrideModelConfig {
@@ -68,13 +84,17 @@ export interface OverridePlanConfig {
   providerId: string;
   name: string;
   priceUsd: number;
+  annualPriceUsd?: number;
   tierBucket?: TierBucket;
   tierRatioFrom: { planId: string; ratio: number } | null;
+  /** Measured monthly API value multiple (× subscription price). Overrides marketing ratios. */
+  measuredMonthlyMultiplier?: number;
   models: OverrideModelConfig[];
 }
 
 export interface OverridesFile {
   providers: ProviderInfo[];
+  measuredBasis?: MeasuredBasis;
   plans: OverridePlanConfig[];
 }
 
@@ -88,17 +108,29 @@ export const PriceOriginSchema = z.enum([
   'override',
 ]);
 
+export const WindowMultipliersSchema = z.object({
+  h5: z.number().min(0).max(300).optional(),
+  weekly: z.number().min(0).max(300).optional(),
+  monthly: z.number().min(0).max(300).optional(),
+});
+
 export const PlanModelEntrySchema = z.object({
   id: z.string().min(1).max(100),
   displayName: z.string().min(1).max(120),
   score: z.number().positive().max(1000),
+  scoreSource: z.string().max(120).optional(),
+  scoreVersion: z.string().max(60).optional(),
+  scoreVerifiedAt: z.string().max(40).optional(),
   inputPer1M: z.number().gt(0).lt(500),
   cachedInputPer1M: z.number().min(0).lt(500),
   outputPer1M: z.number().gt(0).lt(1000),
+  reasoningPer1M: z.number().min(0).lt(1000).optional(),
   multiplier: z.number().min(0.5).max(300),
   multiplierOrigin: MultiplierOriginSchema,
   priceOrigin: PriceOriginSchema,
   lastVerifiedAt: z.string().min(1).max(40),
+  upstreamVerifiedAt: z.string().max(40).optional(),
+  windows: WindowMultipliersSchema.optional(),
 });
 
 export type PlanModelEntry = z.infer<typeof PlanModelEntrySchema>;
@@ -110,6 +142,8 @@ export const PlanEntrySchema = z.object({
   providerColor: z.string().min(1).max(32),
   name: z.string().min(1).max(120),
   priceUsd: z.number().positive().max(100000),
+  /** Effective monthly equivalent when billed annually, if verified. */
+  annualPriceUsd: z.number().positive().max(100000).optional(),
   tierBucket: TierBucketSchema,
   models: z.array(PlanModelEntrySchema).min(1).max(50),
 });
@@ -136,6 +170,15 @@ export type DataHealth = z.infer<typeof DataHealthSchema>;
 export const PlansLatestSchema = z.object({
   schemaVersion: z.literal(1),
   updatedAt: z.string().min(1).max(40),
+  measuredBasis: z
+    .object({
+      source: z.string().min(1).max(120),
+      observedAt: z.string().min(1).max(40),
+      cacheReadShare: z.number().min(0).max(1),
+      window: z.string().min(1).max(60),
+      note: z.string().max(500),
+    })
+    .optional(),
   dataHealth: DataHealthSchema,
   sources: z.array(SourceEntrySchema).min(1).max(20),
   plans: z.array(PlanEntrySchema).min(1).max(100),

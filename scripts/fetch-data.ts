@@ -13,8 +13,10 @@ import {
   fetchWithRetry,
   mergePlanData,
   parseAwesomeCodingPlanMarkdown,
+  parseAwesomeIdePlanMarkdown,
   type ExtractedPrice,
 } from './lib/parsers.ts';
+import { mergeAaScores, parseAaIndexJson } from './lib/aa-index.ts';
 
 const LITELLM_URL =
   'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
@@ -159,13 +161,54 @@ async function main() {
     models: snapshotModels,
   });
 
-  const plansJson = JSON.stringify(mergedPlans, null, 2) + '\n';
+  // C6: AA index scores are opt-in until the index version is independently verified.
+  let finalPlans = mergedPlans;
+  const aaIndexUrl = process.env.AA_INDEX_URL;
+  if (aaIndexUrl) {
+    const aaRes = await fetchWithRetry(aaIndexUrl, 15000, 2);
+    if (aaRes.ok && aaRes.text) {
+      try {
+        const scores = parseAaIndexJson(JSON.parse(aaRes.text));
+        if (scores.length > 0) finalPlans = mergeAaScores(mergedPlans, scores);
+        console.log(`[fetch-data] Applied ${scores.length} AA score entries.`);
+      } catch (err) {
+        console.warn('[fetch-data] Failed to parse AA index JSON:', err);
+      }
+    } else {
+      console.warn(`[fetch-data] Failed to fetch AA index: ${aaRes.error}`);
+    }
+  }
+
+  // C4: data freshness and gaps reports (data_gaps / data_freshness equivalent).
+  const ideRows = markdownRes.ok && markdownRes.text ? parseAwesomeIdePlanMarkdown(markdownRes.text) : [];
+  const freshnessRows: string[] = ['plan_id,model_id,price_origin,multiplier_origin,last_verified_at,upstream_updated_at,stale_days'];
+  const gapRows: string[] = ['plan_id,model_id,gap_type,reason'];
+  const nowMs = Date.parse(nowIso);
+  for (const plan of finalPlans.plans) {
+    for (const model of plan.models) {
+      const verified = model.lastVerifiedAt || model.upstreamVerifiedAt || '';
+      const staleDays = Date.parse(verified) ? Math.max(0, Math.floor((nowMs - Date.parse(verified)) / 86_400_000)) : '';
+      freshnessRows.push(
+        [plan.id, model.id, model.priceOrigin, model.multiplierOrigin, verified, model.upstreamVerifiedAt ?? '', staleDays].join(',')
+      );
+      if (model.priceOrigin === 'fallback') gapRows.push(`${plan.id},${model.id},price,Upstream price key unavailable`);
+      if (model.multiplierOrigin === 'fallback') gapRows.push(`${plan.id},${model.id},multiplier,No current community measurement`);
+      if (!model.windows) gapRows.push(`${plan.id},${model.id},windows,Upstream 5h/weekly multipliers unavailable`);
+    }
+  }
+  if (ideRows.length === 0) {
+    gapRows.push('ide-plans,all,ide_coverage,IDE/Plugin plan table not ingested into main dataset');
+  }
+
+  const plansJson = JSON.stringify(finalPlans, null, 2) + '\n';
 
   await mkdir(publicDataDir, { recursive: true });
   await mkdir(path.dirname(snapshotOutPath), { recursive: true });
   await writeFile(pricesOutPath, JSON.stringify(pricesSnapshot, null, 2) + '\n', 'utf-8');
   await writeFile(plansOutPath, plansJson, 'utf-8');
   await writeFile(snapshotOutPath, plansJson, 'utf-8');
+  await writeFile(path.join(publicDataDir, 'data-freshness.csv'), freshnessRows.join('\n') + '\n', 'utf-8');
+  await writeFile(path.join(publicDataDir, 'data-gaps.csv'), gapRows.join('\n') + '\n', 'utf-8');
 
   console.log(
     `[fetch-data] Done. pricesStatus=${mergedPlans.dataHealth.pricesStatus}, multipliersStatus=${mergedPlans.dataHealth.multipliersStatus}, fallbackUsedCount=${mergedPlans.dataHealth.fallbackUsedCount}, plans=${mergedPlans.plans.length}`

@@ -8,6 +8,7 @@ import {
   OUTPUT_TOKENS_RANGE,
 } from '../lib/constants.ts';
 import type {
+  BillingPeriod,
   CompareMetric,
   Lang,
   SelectionMode,
@@ -26,6 +27,9 @@ interface ControlBarProps {
   onModeChange: (mode: SelectionMode) => void;
   metric: CompareMetric;
   onMetricChange: (metric: CompareMetric) => void;
+  billing: BillingPeriod;
+  onBillingChange: (billing: BillingPeriod) => void;
+  onWorstCase: () => void;
   cutlineRatio: number;
   cutlineScore: number;
   onCutlineRatioChange: (ratio: number) => void;
@@ -49,6 +53,9 @@ export function ControlBar({
   onModeChange,
   metric,
   onMetricChange,
+  billing,
+  onBillingChange,
+  onWorstCase,
   cutlineRatio,
   cutlineScore,
   onCutlineRatioChange,
@@ -148,6 +155,26 @@ export function ControlBar({
               {t.modeSota}
             </button>
           </div>
+
+          {/* Billing period toggle: verified annual prices only */}
+          <div className="seg-group" role="group" aria-label={t.billingLabel}>
+            <button
+              type="button"
+              onClick={() => onBillingChange('monthly')}
+              aria-pressed={billing === 'monthly'}
+              className="seg-btn"
+            >
+              {t.billingMonthly}
+            </button>
+            <button
+              type="button"
+              onClick={() => onBillingChange('annual')}
+              aria-pressed={billing === 'annual'}
+              className="seg-btn"
+            >
+              {t.billingAnnual}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -183,6 +210,7 @@ export function ControlBar({
           <span className="cutline-hint text-xs text-[var(--text-muted)]">{t.cutlineHint}</span>
         </div>
       )}
+      {mode === 'sota' && <p className="text-xs text-[var(--text-muted)]">{t.sotaCutlineNote}</p>}
 
       {/* Row 2: Task Presets + Collapsible Custom Token Sliders (for Monthly Tasks metric) */}
       {metric === 'tasks' && (
@@ -225,6 +253,14 @@ export function ControlBar({
                   {t.resetPreset}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={onWorstCase}
+                title={t.worstCaseButton}
+                className="inline-flex min-h-10 items-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer sm:min-h-9"
+              >
+                50%
+              </button>
               <button
                 type="button"
                 onClick={() => setSlidersOpen((o) => !o)}

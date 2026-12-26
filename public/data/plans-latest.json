@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25T09:37:10.647Z",
+  "updatedAt": "2026-12-26T09:18:55.826Z",
+  "measuredBasis": {
+    "source": "Wokey coding-plan comparison (wokey.ai/coding-plan-comparison)",
+    "observedAt": "2026-12-21",
+    "cacheReadShare": 0.92,
+    "window": "weekly",
+    "note": "Real-account median weekly API-value measurements at official list prices with fixed 92% cache-read traffic split. Marketing tier ratios (5x/20x) are not used as usage ratios."
+  },
   "dataHealth": {
     "pricesStatus": "ok",
     "multipliersStatus": "ok",
@@ -40,37 +47,64 @@
           "id": "gpt-6.3-astra",
           "displayName": "GPT-6.3 Astra",
           "score": 64,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 8,
           "cachedInputPer1M": 0.4,
           "outputPer1M": 40,
-          "multiplier": 24.62,
-          "multiplierOrigin": "community",
+          "multiplier": 18,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         },
         {
           "id": "gpt-6.2-sol",
           "displayName": "GPT-6.2 Sol",
           "score": 57.3,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
-          "multiplier": 12.31,
-          "multiplierOrigin": "scaled",
+          "multiplier": 9,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         },
         {
           "id": "gpt-6.1-terra",
           "displayName": "GPT-6.1 Terra",
           "score": 51.3,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1,
           "cachedInputPer1M": 0.05,
           "outputPer1M": 5,
-          "multiplier": 13.54,
-          "multiplierOrigin": "scaled",
+          "multiplier": 9.9,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         }
       ]
     },
@@ -87,37 +121,64 @@
           "id": "gpt-6.3-astra",
           "displayName": "GPT-6.3 Astra",
           "score": 64,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 8,
           "cachedInputPer1M": 0.4,
           "outputPer1M": 40,
-          "multiplier": 24.62,
-          "multiplierOrigin": "scaled",
+          "multiplier": 42.8,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         },
         {
           "id": "gpt-6.2-sol",
           "displayName": "GPT-6.2 Sol",
           "score": 57.3,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
-          "multiplier": 12.31,
-          "multiplierOrigin": "scaled",
+          "multiplier": 21.4,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         },
         {
           "id": "gpt-6.1-terra",
           "displayName": "GPT-6.1 Terra",
           "score": 51.3,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1,
           "cachedInputPer1M": 0.05,
           "outputPer1M": 5,
-          "multiplier": 13.54,
-          "multiplierOrigin": "scaled",
+          "multiplier": 23.54,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         }
       ]
     },
@@ -134,37 +195,64 @@
           "id": "gpt-6.3-astra",
           "displayName": "GPT-6.3 Astra",
           "score": 64,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 8,
           "cachedInputPer1M": 0.4,
           "outputPer1M": 40,
-          "multiplier": 36.93,
-          "multiplierOrigin": "scaled",
+          "multiplier": 25.6,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         },
         {
           "id": "gpt-6.2-sol",
           "displayName": "GPT-6.2 Sol",
           "score": 57.3,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
-          "multiplier": 18.47,
-          "multiplierOrigin": "scaled",
+          "multiplier": 12.8,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         },
         {
           "id": "gpt-6.1-terra",
           "displayName": "GPT-6.1 Terra",
           "score": 51.3,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1,
           "cachedInputPer1M": 0.05,
           "outputPer1M": 5,
-          "multiplier": 20.31,
-          "multiplierOrigin": "scaled",
+          "multiplier": 14.08,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-12-18",
+          "windows": {
+            "h5": 0.924,
+            "weekly": 6.15,
+            "monthly": 24.62
+          }
         }
       ]
     },
@@ -175,31 +263,50 @@
       "providerColor": "#D97757",
       "name": "Claude Pro",
       "priceUsd": 20,
+      "annualPriceUsd": 17,
       "tierBucket": "20",
       "models": [
         {
           "id": "claude-opus-5-5",
           "displayName": "Claude Opus 5.5",
           "score": 59,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
-          "multiplier": 47.6,
-          "multiplierOrigin": "community",
+          "multiplier": 46,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.9,
+            "weekly": 11.9,
+            "monthly": 47.6
+          }
         },
         {
           "id": "claude-sonnet-5-5",
           "displayName": "Claude Sonnet 5.5",
           "score": 55.5,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
-          "multiplier": 33.32,
-          "multiplierOrigin": "scaled",
+          "multiplier": 32.2,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.9,
+            "weekly": 11.9,
+            "monthly": 47.6
+          }
         }
       ]
     },
@@ -216,25 +323,43 @@
           "id": "claude-opus-5-5",
           "displayName": "Claude Opus 5.5",
           "score": 59,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
-          "multiplier": 47.6,
-          "multiplierOrigin": "scaled",
+          "multiplier": 34,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.9,
+            "weekly": 11.9,
+            "monthly": 47.6
+          }
         },
         {
           "id": "claude-sonnet-5-5",
           "displayName": "Claude Sonnet 5.5",
           "score": 55.5,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
-          "multiplier": 33.32,
-          "multiplierOrigin": "scaled",
+          "multiplier": 23.8,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.9,
+            "weekly": 11.9,
+            "monthly": 47.6
+          }
         }
       ]
     },
@@ -251,25 +376,43 @@
           "id": "claude-opus-5-5",
           "displayName": "Claude Opus 5.5",
           "score": 59,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
-          "multiplier": 95.2,
-          "multiplierOrigin": "scaled",
+          "multiplier": 44.3,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.9,
+            "weekly": 11.9,
+            "monthly": 47.6
+          }
         },
         {
           "id": "claude-sonnet-5-5",
           "displayName": "Claude Sonnet 5.5",
           "score": 55.5,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.1,
           "outputPer1M": 10,
-          "multiplier": 66.64,
-          "multiplierOrigin": "scaled",
+          "multiplier": 31.01,
+          "multiplierOrigin": "override",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-21",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.9,
+            "weekly": 11.9,
+            "monthly": 47.6
+          }
         }
       ]
     },
@@ -286,37 +429,64 @@
           "id": "gemini-4-carbon",
           "displayName": "Gemini 4 Carbon",
           "score": 60,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
           "multiplier": 15.49,
           "multiplierOrigin": "community",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.01,
+            "weekly": 3.87,
+            "monthly": 15.49
+          }
         },
         {
           "id": "gemini-4-neon",
           "displayName": "Gemini 4 Neon",
           "score": 62,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 3,
           "cachedInputPer1M": 0.15,
           "outputPer1M": 15,
           "multiplier": 20.72,
           "multiplierOrigin": "community",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-21",
+          "windows": {
+            "h5": 1.46,
+            "weekly": 5.18,
+            "monthly": 20.72
+          }
         },
         {
           "id": "gemini-4-hydrogen",
           "displayName": "Gemini 4 Hydrogen",
           "score": 54.1,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1.5,
           "cachedInputPer1M": 0.075,
           "outputPer1M": 7.5,
           "multiplier": 21.36,
           "multiplierOrigin": "community",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-13",
+          "windows": {
+            "h5": 1.53,
+            "weekly": 5.34,
+            "monthly": 21.36
+          }
         }
       ]
     },
@@ -333,37 +503,64 @@
           "id": "gemini-4-carbon",
           "displayName": "Gemini 4 Carbon",
           "score": 60,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
           "multiplier": 13.68,
           "multiplierOrigin": "community",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-12",
+          "windows": {
+            "h5": 2.44,
+            "weekly": 8.55,
+            "monthly": 13.68
+          }
         },
         {
           "id": "gemini-4-neon",
           "displayName": "Gemini 4 Neon",
           "score": 62,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 3,
           "cachedInputPer1M": 0.15,
           "outputPer1M": 15,
           "multiplier": 14.33,
           "multiplierOrigin": "community",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-19",
+          "windows": {
+            "h5": 3.84,
+            "weekly": 8.96,
+            "monthly": 14.33
+          }
         },
         {
           "id": "gemini-4-hydrogen",
           "displayName": "Gemini 4 Hydrogen",
           "score": 54.1,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1.5,
           "cachedInputPer1M": 0.075,
           "outputPer1M": 7.5,
           "multiplier": 14.33,
           "multiplierOrigin": "community",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-19",
+          "windows": {
+            "h5": 3.84,
+            "weekly": 8.96,
+            "monthly": 14.33
+          }
         }
       ]
     },
@@ -380,37 +577,64 @@
           "id": "gemini-4-carbon",
           "displayName": "Gemini 4 Carbon",
           "score": 60,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 4,
           "cachedInputPer1M": 0.2,
           "outputPer1M": 20,
           "multiplier": 18.58,
           "multiplierOrigin": "scaled",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-24",
+          "windows": {
+            "h5": 1.01,
+            "weekly": 3.87,
+            "monthly": 15.49
+          }
         },
         {
           "id": "gemini-4-neon",
           "displayName": "Gemini 4 Neon",
           "score": 62,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 3,
           "cachedInputPer1M": 0.15,
           "outputPer1M": 15,
           "multiplier": 24.85,
           "multiplierOrigin": "scaled",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-21",
+          "windows": {
+            "h5": 1.46,
+            "weekly": 5.18,
+            "monthly": 20.72
+          }
         },
         {
           "id": "gemini-4-hydrogen",
           "displayName": "Gemini 4 Hydrogen",
           "score": 54.1,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 1.5,
           "cachedInputPer1M": 0.075,
           "outputPer1M": 7.5,
           "multiplier": 25.62,
           "multiplierOrigin": "scaled",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-13",
+          "windows": {
+            "h5": 1.53,
+            "weekly": 5.34,
+            "monthly": 21.36
+          }
         }
       ]
     },
@@ -427,13 +651,21 @@
           "id": "grok-4.7",
           "displayName": "Grok 4.7",
           "score": 46.4,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.5,
           "outputPer1M": 6,
           "multiplier": 30.8,
           "multiplierOrigin": "community",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-03",
+          "windows": {
+            "weekly": 7.7,
+            "monthly": 30.8
+          }
         }
       ]
     },
@@ -450,13 +682,21 @@
           "id": "grok-4.7",
           "displayName": "Grok 4.7",
           "score": 46.4,
+          "scoreSource": "curated",
+          "scoreVersion": "curated",
+          "scoreVerifiedAt": "2026-12-26",
           "inputPer1M": 2,
           "cachedInputPer1M": 0.5,
           "outputPer1M": 6,
           "multiplier": 36.96,
           "multiplierOrigin": "scaled",
           "priceOrigin": "litellm",
-          "lastVerifiedAt": "2026-12-25"
+          "lastVerifiedAt": "2026-12-26",
+          "upstreamVerifiedAt": "2026-11-03",
+          "windows": {
+            "weekly": 7.7,
+            "monthly": 30.8
+          }
         }
       ]
     }

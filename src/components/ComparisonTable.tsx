@@ -1,6 +1,7 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, Trophy } from 'lucide-react';
-import { formatMonthlyTasks, type ComparisonRow } from '../lib/calculator.ts';
+import { formatMonthlyTasks, type ComparisonRow, type EvaluatedModel } from '../lib/calculator.ts';
 import type { Translations } from '../lib/i18n.ts';
 import type { CompareMetric, Lang, SelectionMode, ViewTab } from '../lib/types.ts';
 
@@ -86,13 +87,9 @@ export function ComparisonTable({
                       <div className="flex items-center justify-between gap-2 sm:justify-start">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor:
-                                row.providerColor.toLowerCase() === '#111827'
-                                  ? 'light-dark(#111827, #E2E8F0)'
-                                  : row.providerColor,
-                            }}
+                            className="provider-dot h-2.5 w-2.5 shrink-0 rounded-full"
+                            data-provider={row.providerId}
+                            style={{ backgroundColor: row.providerColor }}
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
@@ -179,6 +176,7 @@ export function ComparisonTable({
 
                     <td data-label={t.colRelative} className="bar-cell">
                       <div className="bar-cell-inner flex items-center gap-3">
+                        {/* 모바일 @container에서만 보이는 시각 라벨. aria-hidden=true이므로 스크린리더 중복 없음. */}
                         <span className="bar-cell-label" aria-hidden="true">
                           {t.colRelative}
                         </span>
@@ -282,93 +280,14 @@ export function ComparisonTable({
                             </span>
                           )}
                         </div>
-                        <div className="pareto-list grid gap-1.5">
-                          {row.paretoModels.map((m) => {
-                            const selected = m.id === row.model.id;
-                            const isBelowCutline =
-                              mode === 'balanced' &&
-                              row.cutlineScore > 0 &&
-                              m.score < row.cutlineScore;
-                            const effectiveCost =
-                              m.multiplier > 0 ? m.taskCost / m.multiplier : m.taskCost;
-                            const strongText =
-                              isBelowCutline && !selected
-                                ? 'text-[var(--text-muted)]'
-                                : 'text-[var(--text-primary)]';
-                            return (
-                              <div
-                                key={m.id}
-                                className={`pareto-model-row flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
-                                  selected
-                                    ? 'border-[var(--accent-winner)] bg-[var(--accent-winner-bg)]'
-                                    : isBelowCutline
-                                      ? 'border-[var(--border-subtle)] bg-[var(--bg-whisper-low)]'
-                                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`font-semibold ${
-                                      isBelowCutline && !selected
-                                        ? 'text-[var(--text-muted)]'
-                                        : 'text-[var(--text-primary)]'
-                                    }`}
-                                  >
-                                    {m.displayName}
-                                  </span>
-                                  {selected && (
-                                    <span
-                                      className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                                      style={{
-                                        backgroundColor: 'var(--accent-winner)',
-                                        color: 'var(--accent-winner-on)',
-                                      }}
-                                    >
-                                      {t.selectedBadge}
-                                    </span>
-                                  )}
-                                  {isBelowCutline && !selected && (
-                                    <span
-                                      className="rounded px-1.5 py-0.5 text-[10px] font-medium"
-                                      style={{
-                                        backgroundColor: 'var(--warn-bg)',
-                                        color: 'var(--warn-text)',
-                                      }}
-                                    >
-                                      {t.belowCutline}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="pareto-metrics tabular-nums flex flex-wrap items-center gap-4 text-[var(--text-muted)]">
-                                  <span className="pareto-metric">
-                                    <span className="pareto-metric-label">{t.colScore}: </span>
-                                    <strong className={strongText}>
-                                      {m.score.toFixed(1)}
-                                    </strong>
-                                  </span>
-                                  <span className="pareto-metric pareto-mult">
-                                    <strong className={strongText}>
-                                      ×{m.multiplier.toFixed(1)}
-                                    </strong>
-                                  </span>
-                                  <span className="pareto-metric pareto-cost">
-                                    <span className="pareto-metric-label">{t.costPerTask}: </span>
-                                    <strong className={strongText}>
-                                      {formatCostPerTask(effectiveCost)}
-                                    </strong>
-                                  </span>
-                                  <span className="pareto-metric pareto-tasks">
-                                    <strong className={strongText}>
-                                      {t.approxTasks(
-                                        formatMonthlyTasks(m.monthlyTasks).toLocaleString(locale)
-                                      )}
-                                    </strong>
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                        <ParetoModelList
+                          models={row.paretoModels}
+                          selectedId={row.model.id}
+                          mode={mode}
+                          cutlineScore={row.cutlineScore}
+                          t={t}
+                          locale={locale}
+                        />
                       </td>
                     </tr>
                   )}
@@ -382,6 +301,140 @@ export function ComparisonTable({
         {rows[0]
           ? t.liveSummary(rows.length, rows[0].planName, rows[0].relativePercent)
           : ''}
+      </div>
+    </div>
+  );
+}
+
+interface ParetoModelListProps {
+  models: EvaluatedModel[];
+  selectedId: string;
+  mode: SelectionMode;
+  cutlineScore: number;
+  t: Translations;
+  locale: string;
+}
+
+/** Virtualize large Pareto frontiers (>12 models) while keeping small lists in normal flow. */
+function ParetoModelList({
+  models,
+  selectedId,
+  mode,
+  cutlineScore,
+  t,
+  locale,
+}: ParetoModelListProps) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const virtualize = models.length > 12;
+  const virtualizer = useVirtualizer({
+    count: virtualize ? models.length : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 44,
+    overscan: 3,
+  });
+
+  const renderModel = (m: EvaluatedModel) => {
+    const selected = m.id === selectedId;
+    const isBelowCutline =
+      mode === 'balanced' && cutlineScore > 0 && m.score < cutlineScore;
+    const effectiveCost = m.multiplier > 0 ? m.taskCost / m.multiplier : m.taskCost;
+    const strongText =
+      isBelowCutline && !selected
+        ? 'text-[var(--text-muted)]'
+        : 'text-[var(--text-primary)]';
+    return (
+      <div
+        className={`pareto-model-row flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
+          selected
+            ? 'border-[var(--accent-winner)] bg-[var(--accent-winner-bg)]'
+            : isBelowCutline
+              ? 'border-[var(--border-subtle)] bg-[var(--bg-whisper-low)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <span
+            className={`font-semibold ${
+              isBelowCutline && !selected
+                ? 'text-[var(--text-muted)]'
+                : 'text-[var(--text-primary)]'
+            }`}
+          >
+            {m.displayName}
+          </span>
+          {selected && (
+            <span
+              className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+              style={{
+                backgroundColor: 'var(--accent-winner)',
+                color: 'var(--accent-winner-on)',
+              }}
+            >
+              {t.selectedBadge}
+            </span>
+          )}
+          {isBelowCutline && !selected && (
+            <span
+              className="rounded px-1.5 py-0.5 text-[10px] font-medium"
+              style={{
+                backgroundColor: 'var(--warn-bg)',
+                color: 'var(--warn-text)',
+              }}
+            >
+              {t.belowCutline}
+            </span>
+          )}
+        </div>
+        <div className="pareto-metrics tabular-nums flex flex-wrap items-center gap-4 text-[var(--text-muted)]">
+          <span className="pareto-metric">
+            <span className="pareto-metric-label">{t.colScore}: </span>
+            <strong className={strongText}>{m.score.toFixed(1)}</strong>
+          </span>
+          <span className="pareto-metric pareto-mult">
+            <strong className={strongText}>×{m.multiplier.toFixed(1)}</strong>
+          </span>
+          <span className="pareto-metric pareto-cost">
+            <span className="pareto-metric-label">{t.costPerTask}: </span>
+            <strong className={strongText}>{formatCostPerTask(effectiveCost)}</strong>
+          </span>
+          <span className="pareto-metric pareto-tasks">
+            <strong className={strongText}>
+              {t.approxTasks(formatMonthlyTasks(m.monthlyTasks).toLocaleString(locale))}
+            </strong>
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  if (!virtualize) {
+    return <div className="pareto-list grid gap-1.5">{models.map(renderModel)}</div>;
+  }
+
+  return (
+    <div
+      ref={scrollRef}
+      className="pareto-list overflow-y-auto"
+      style={{ maxHeight: 380 }}
+      role="list"
+    >
+      <div style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
+        {virtualizer.getVirtualItems().map((item) => (
+          <div
+            key={models[item.index].id}
+            role="listitem"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              transform: `translateY(${item.start}px)`,
+              paddingBottom: 6,
+            }}
+          >
+            {renderModel(models[item.index])}
+          </div>
+        ))}
       </div>
     </div>
   );

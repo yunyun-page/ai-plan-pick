@@ -13,6 +13,32 @@ export interface Translations {
   modeSotaHint: string;
   modeBalanced: string;
   modeBalancedHint: string;
+  billingLabel: string;
+  billingMonthly: string;
+  billingAnnual: string;
+  worstCaseButton: string;
+  decisionToolsTitle: string;
+  decisionToolsHint: string;
+  quickFinderTitle: string;
+  quickFinderBudget: string;
+  quickFinderMatch: string;
+  quickFinderNone: string;
+  keepCancelTitle: string;
+  keepCancelPlan: string;
+  keepCancelCore: string;
+  keepCancelBundle: string;
+  keepCancelSavedWork: string;
+  keepCancelCheaper: string;
+  keepCancelVerdict: string;
+  verdictKeep: string;
+  verdictDowngrade: string;
+  verdictCancel: string;
+  verdictTest: string;
+  keepCancelSource: string;
+  breakEvenTitle: string;
+  breakEvenTokens: string;
+  breakEvenSubscription: string;
+  breakEvenApi: string;
   metricLabel: string;
   metricTasks: string;
   metricApiValue: string;
@@ -21,6 +47,7 @@ export interface Translations {
   multiplierSub: (m: string) => string;
   cutlineLabel: string;
   cutlineHint: string;
+  sotaCutlineNote: string;
   paretoFrontierTitle: (plan: string, price: string) => string;
   paretoFrontierTitleMobile: (n: number) => string;
   cutlineScoreNote: (score: string) => string;
@@ -54,7 +81,7 @@ export interface Translations {
   summaryUpdated: string;
   summaryHealthOk: string;
   summaryHealthFallback: string;
-  adPlaceholder: string;
+  fetchErrorBanner: string;
   methodologyTitle: string;
   methodologyIntro: string;
   methodologyFormulaTitle: string;
@@ -92,6 +119,32 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     modeSotaHint: 'Top of Pareto frontier',
     modeBalanced: 'Balanced',
     modeBalancedHint: 'Best volume above cutline',
+    billingLabel: 'Billing period',
+    billingMonthly: 'Monthly',
+    billingAnnual: 'Annual',
+    worstCaseButton: '50% cache (worst case)',
+    decisionToolsTitle: 'Decision tools',
+    decisionToolsHint: 'Local, browser-only checks: quick pick, keep/cancel, subscription vs API break-even.',
+    quickFinderTitle: 'Quick pick by budget',
+    quickFinderBudget: 'Monthly budget',
+    quickFinderMatch: 'Best fit',
+    quickFinderNone: 'No plan fits this budget.',
+    keepCancelTitle: 'Keep, downgrade or cancel?',
+    keepCancelPlan: 'Plan to review',
+    keepCancelCore: 'Covers my core work on a busy day',
+    keepCancelBundle: 'I rely on included extras (storage, agents, schedules)',
+    keepCancelSavedWork: 'Saved projects or automations depend on this plan',
+    keepCancelCheaper: 'A cheaper option passed my checks',
+    keepCancelVerdict: 'Recommendation',
+    verdictKeep: 'Keep',
+    verdictDowngrade: 'Downgrade',
+    verdictCancel: 'Ready to cancel',
+    verdictTest: 'Test first',
+    keepCancelSource: 'Answers stay in your browser. Data checked:',
+    breakEvenTitle: 'Subscription vs pay-as-you-go API',
+    breakEvenTokens: 'Monthly tokens at the selected workload',
+    breakEvenSubscription: 'Cheaper: subscription',
+    breakEvenApi: 'Cheaper: pay-as-you-go API',
     metricLabel: 'Compare by',
     metricTasks: 'Monthly Tasks',
     metricApiValue: 'API Value / $1',
@@ -100,6 +153,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     multiplierSub: (m) => `×${m} API value`,
     cutlineLabel: 'Min score cutline',
     cutlineHint: 'Models below threshold are marked amber',
+    sotaCutlineNote: 'SOTA mode always picks the top-of-frontier model; the cutline is preserved in the URL and applies in Balanced mode.',
     paretoFrontierTitle: (plan, price) => `Pareto Frontier Models — ${plan} (${price})`,
     paretoFrontierTitleMobile: (n) => `Pareto Frontier (${n} models)`,
     cutlineScoreNote: (score) => `Cutline: ≥ ${score} score`,
@@ -140,7 +194,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     summaryUpdated: 'Data updated',
     summaryHealthOk: 'Live sync OK',
     summaryHealthFallback: 'Fallback active',
-    adPlaceholder: 'Advertisement space',
+    fetchErrorBanner: 'Could not refresh the latest data. Showing the last verified snapshot.',
     methodologyTitle: 'Methodology',
     methodologyIntro:
       'AiPlanPick converts monthly AI subscription plans into comparable task capacity using open API token prices and observed subscription value multipliers.',
@@ -198,6 +252,32 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     modeSotaHint: '각 서비스 파레토 라인 최상단 모델',
     modeBalanced: 'Balanced (가성비)',
     modeBalancedHint: '성능 컷라인 이상 최다 작업량/효율',
+    billingLabel: '결제 주기',
+    billingMonthly: '월 결제',
+    billingAnnual: '연 결제',
+    worstCaseButton: '캐시 50% (보수적)',
+    decisionToolsTitle: '의사결정 도구',
+    decisionToolsHint: '브라우저 로컬에서만 동작: 예산 추천, 유지/해지, 구독 vs API 손익분기.',
+    quickFinderTitle: '예산별 빠른 추천',
+    quickFinderBudget: '월 예산',
+    quickFinderMatch: '추천 플랜',
+    quickFinderNone: '해당 예산에 맞는 플랜이 없습니다.',
+    keepCancelTitle: '유지, 다운그레이드, 해지?',
+    keepCancelPlan: '검토할 플랜',
+    keepCancelCore: '바쁜 날에도 핵심 작업을 커버한다',
+    keepCancelBundle: '포함 혜택(저장 공간·에이전트·예약 작업)에 의존한다',
+    keepCancelSavedWork: '저장 프로젝트·자동화가 이 플랜에 연결되어 있다',
+    keepCancelCheaper: '더 저렴한 대안을 검증했다',
+    keepCancelVerdict: '권장 판정',
+    verdictKeep: '유지',
+    verdictDowngrade: '다운그레이드',
+    verdictCancel: '해지 가능',
+    verdictTest: '먼저 테스트',
+    keepCancelSource: '입력값은 브라우저에만 저장됩니다. 데이터 확인일:',
+    breakEvenTitle: '구독 vs API 종량제 손익분기',
+    breakEvenTokens: '선택 작업 기준 월 토큰 환산량',
+    breakEvenSubscription: '더 저렴: 구독',
+    breakEvenApi: '더 저렴: API 종량제',
     metricLabel: '비교 기준',
     metricTasks: '월 작업량',
     metricApiValue: '$1당 API 배수',
@@ -206,6 +286,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     multiplierSub: (m) => `API ×${m}배`,
     cutlineLabel: '최소 성능 컷라인',
     cutlineHint: '컷라인 미만 모델은 앰버로 표시됩니다',
+    sotaCutlineNote: 'SOTA 모드는 항상 파레토 최상단 모델을 선택합니다. 컷라인 값은 URL에 보존되며 Balanced 모드에서 적용됩니다.',
     paretoFrontierTitle: (plan, price) => `파레토 프론티어 모델 — ${plan} (${price})`,
     paretoFrontierTitleMobile: (n) => `파레토 프론티어 (모델 ${n}개)`,
     cutlineScoreNote: (score) => `컷라인: ≥ ${score}점`,
@@ -246,7 +327,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     summaryUpdated: '최종 갱신',
     summaryHealthOk: '정상 동기화',
     summaryHealthFallback: '폴백 유지',
-    adPlaceholder: '광고 영역',
+    fetchErrorBanner: '최신 데이터를 갱신하지 못했습니다. 마지막으로 검증된 스냅샷을 표시합니다.',
     methodologyTitle: '계산 방법론 (Methodology)',
     methodologyIntro:
       'AiPlanPick은 오픈 라이선스 API 토큰 단가와 커뮤니티 실측 구독 배수를 결합해 각 AI 구독제의 실질 월간 작업량을 계산합니다.',
