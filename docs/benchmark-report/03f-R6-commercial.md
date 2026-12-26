@@ -31,7 +31,7 @@
 - 판정: Keep / Downgrade / Ready to cancel / Test first(4상)
 - 통화 USD/CAD/EUR, VAT local offer, currency totals separate, annual savings = 12×extra costs minus, monthly equivalents annual/12
 - privacy: "Answers stay in your browser. Only your biller can change a plan."
-- 출처 체크일 전량 표기(2026-12-18, help.openai.com/articles/20001530 Dots eligibility 등 50+ links)
+- 출처 체크일 전량 표기(2026-12-18, help.openai.com/articles/20001530 Dots eligibility 등 **43 links** = ChatGPT 16 + Google 13 + Claude 11 + App Store 3)
 - storage 번들: 800GB 사용 시 free 15GB 부족 → downgrade Google AI Plus 2TB 체크 로직 공개
 
 ### 현재 프로젝트 대비 격차

@@ -9,7 +9,7 @@
 
 | 기능 | suzhe.ai | 현재 프로젝트 |
 | --- | --- | --- |
-| **캐시 수학 공개** | docs/context-cliff-and-cache-math.html: Claude 5 cache floor breakeven **21.74%** (1.25× write vs 0.10× read), Opus 5.6 $4/$20 AA65 Holiday 2× | 현재 calculateTaskCost cachedIn×cachedInputPer1M 단순 선형(calculator.ts 63-70행). 캐시 쓰기(cache write) 비용·breakeven 개념 없음. 프리셋 cacheHitRate 0/0.3/0.7 고정 |
+| **캐시 수학 공개** | docs/context-cliff-and-cache-math.html: Claude 5 cache floor breakeven **21.74%** (1.25× write vs 0.10× read; 유도 `(1.25 + 0.10N)/(N + 1) = 1 → N = 5/18 → N/(N + 1) = 21.74%`, N=캐시 히트 재사용 횟수), Opus 5.6 $4/$20 AA65 Holiday 2× | 현재 calculateTaskCost cachedIn×cachedInputPer1M 단순 선형(calculator.ts 63-70행). 캐시 쓰기(cache write) 비용·breakeven 개념 없음. 프리셋 cacheHitRate 0/0.3/0.7 고정 |
 | **컨텍스트 클리프** | GPT-6.3 Astra 272K 2× cliff, Claude Opus 5.6 21.74% breakeven 문서화·계산기(ai-context-window-calculator) | 컨텍스트 초과 요금·클리프 미반영(task.inputTokens 단일) |
 | **지역 geo 가산** | Claude +1.1× US inference_geo 옵션 | 지역 없음 |
 | **Batch/Flex 할인** | Gemini 4 Helium Batch -61~66%, Flex 50% off, scheduled 2027-01-01 Flash 3.8 2× hike 사전 공지 | 할인/예정 인상 반영 없음(매일 fetch해도 공지 트래킹 없음) |
@@ -56,4 +56,4 @@
 - rejected.md 16 rejected approaches 자체가 설계 피드백 아카이브
 
 ## 7. 결론
-R3 최대 격차: **캐시 쓰기·breakeven·클리프·geo·Batch 할인 등 API 과금 미시구조 반영**, **데이터 DOI/인용**, **MCP/SDK 노출**. UX 원칙 중 "unavailable hide"(광고 placeholder)는 즉시 적용 가능.
+R3 최대 격차: **캐시 쓰기·breakeven·클리프·geo·Batch 할인 등 API 과금 미시구조 반영**, **데이터 DOI/인용**, **MCP/SDK 노출**. UX 원칙 중 "unavailable hide"(광고 placeholder)는 즉시 적용 가능. ※ DOI/MCP/SDK 노출은 본 프로젝트 목적 대비 과잉 설계로 **제외 권고(00-FINAL-REVIEW.md 4 C8)**.

@@ -28,13 +28,13 @@
 - #1(2026-04-01) 申请收录京东云 Coding Plan → 수기 추가 요청 채널
 
 ## 2. litellm model_prices_and_context_window.json 감사
-- 현재 extractLitellmPrices(parsers 73-118): input_cost_per_token×1e6 round6, outlier gate input≥500||output≥1000 skip, cache_read_input_token_cost 없으면 **input×0.5 가정** priceOrigin='litellm-estimated-cache'(105-107행)
-- **R3 suzhe 데이터와 충돌**: Claude cache read $0.20/M vs input $4/M = 0.05× not 0.5×; GPT-6.1 Sol $0.10 vs $2 = 0.05×. 0.5× 일괄 가정은 실제 90-95% 할인 대비 과대 단가 → taskCost 과대 → monthlyTasks 과소 왜곡 방향. 단, cachedInputPer1M schema lt(500) gate ok
+- 현재 extractLitellmPrices(parsers 73-118): input_cost_per_token×1e6 round6, outlier gate input≥500||output≥1000 skip, **cache_read_input_token_cost 결측 시에만** input×0.5로 대체하고 priceOrigin='litellm-estimated-cache'(101-107행)
+- **감사 정정(2026-12-26)**: 이 0.5×는 **코드상 결측 시 잠재 fallback이며, 현재 배포 데이터(`public/data/plans-latest.json` 26/26 모델 전부 `priceOrigin: "litellm"`)에서는 미발동(현재 수치 이동 0)**. 실제 캐시 단가 비율은 Anthropic/OpenAI/Google `0.050×`(예: Claude $0.20/M ÷ $4/M = 0.05×), xAI `grok-4.7` `0.250×`($0.5/M ÷ $2/M)로 **0.05~0.25×** 범위이며 현재 데이터와 모순 없음. R3 suzhe의 0.05× 캐시 할인 논의와 기존 가정이 충돌하는 것은 **향후 litellm 키가 누락될 경우에만** 발생할 잠재 리스크로 한정
 - 추론 토큰(reasoning) 요금: litellm 별도 키 있으나 현재 미소비(outputPer1M만) → R3 AA cost per task reasoning segmentation 미반영
 - 배치/off-peak: DeepSeek peak/off-peak(R1 문서) litellm 필드 미확인 → **미확인**
 
 ## 3. pydantic/genai-prices 감사
-- extractGenaiPrices(parsers 128-181): providers[].models[].id lowercase map, prices.input_mtok {base} readNumericPrice, cache_read_mtok 없으면 input×0.5, priceOrigin='genai-prices' 일괄(179행) — 채널 구분 없음
+- extractGenaiPrices(parsers 128-181): providers[].models[].id lowercase map, prices.input_mtok {base} readNumericPrice, cache_read_mtok 결측 시 input×0.5 잠재 fallback, priceOrigin='genai-prices' 일괄(179행) — 채널 구분 없음. **현재 plans-latest.json에는 genai-prices origin 모델 0개이므로 이 fallback도 미발동**
 - fallback 순서: litellm → genai(missing keys only, fetch-data 89-106) → prev → fallbackPrice(overrides) — 4단 fallback 체계 양호
 - **gap**: genai-prices channel(provider별) 무시, bare id 매칭(key.indexOf('/')+1) 충돌 위험(gemini/gemini-4-carbon vs xai/grok...) 낮음
 
@@ -43,4 +43,4 @@
 - CC BY 4.0 attribution 요구: README "Open Data Licenses" 섹션 유지 필요(현재 있음)
 
 ## 5. 결론
-상류 감사 최대 발견: **(1) 3윈도우 데이터 폐기, (2) 캐시 0.5× 일괄 가정 오류(실제 0.05-0.1×), (3) 추론 토큰 미반영, (4) 갱신일 nowIso 일괄, (5) IDE/크레딧 플랜 블록 미수집**.
+상류 감사 최대 발견: **(1) 3윈도우 데이터 폐기, (2) 캐시 0.5×는 결측 시 잠재 fallback일 뿐 현재 배포 데이터 26/26 미발동(실제 비율 0.05~0.25×, 현재 수치 이동 0), (3) 추론 토큰 미반영, (4) 갱신일 nowIso 일괄, (5) IDE/크레딧 플랜 블록 미수집**.

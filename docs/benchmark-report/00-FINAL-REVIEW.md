@@ -2,25 +2,26 @@
 
 작성: 2026-12-26 | 근거: docs/benchmark-report/01~03i 전 파일 통합
 의사결정자 1회독 후 실행 지시 가능 문서.
+개정: 2026-12-26 (Self-Audit 반영 — 감사 3·4번 정정, 보고서 외 소스코드 미변경)
 
 ---
 
 ## 1. Executive Summary & 자동 결정 내역
 
 ### 1.1 현재 프로젝트의 객관적 위치
-AiPlanPick은 **비교 코어(계산기+테이블+데이터 fallback)는 완성도 높은 정적 SPA**이다. Signal Ledger 토큰·반응형·a11y 기본기, Zod 경계 검증+fallback 체계(previousPlans 보존·outlier guard)는 경쟁 오픈소스(R1) 대비 뒤지지 않는다. 그러나 **데이터 모델의 근거(티어 환산 marketing ratio·curated score·월간 단일 배수·캐시 0.5× 일괄 가정)가 2026-12 실측·공개 벤치마크 대비 최대 2.15배 왜곡**되어 있고, 상용 경쟁작이 모두 보유한 **"비교→결정→행동" 흐름이 없으며, UI/E2E 테스트·가상화가 0**이다.
+AiPlanPick은 **비교 코어(계산기+테이블+데이터 fallback)는 완성도 높은 정적 SPA**이다. Signal Ledger 토큰·반응형·a11y 기본기, Zod 경계 검증+fallback 체계(previousPlans 보존·outlier guard)는 경쟁 오픈소스(R1) 대비 뒤지지 않는다. 그러나 **데이터 모델의 근거(티어 환산 marketing ratio·curated score·월간 단일 배수)가 2026-12 실측·공개 벤치마크 대비 최대 2.15배 괴리(전제 불일치 단서 병기, 1.2 #1)**되어 있고, 상용 경쟁작이 모두 보유한 **"비교→결정→행동" 흐름이 없으며, UI/E2E 테스트·가상화가 0**이다. 캐시 단가 추정 fallback(0.5×)은 코드상 잠재 리스크이나 현재 배포 데이터에서는 미발동이다(1.2 #2).
 
 ### 1.2 가장 치명적인 격차 5가지
-1. **티어 환산 공식 왜곡(최대 2.15배 과대)** — data/overrides.json tierRatioFrom marketing ratio(5×/20×/15×/12×)를 usage ratio로 해석(parsers.ts 527-528). Wokey 실측 weekly: Claude Max 5x=3.7×Pro(공식 5×), Ultra=9.6×Pro weekly·18× 5h window(공식 20×). ChatGPT Pro $200 allowance 2026-09-29 20×Plus→10×Plus 반감 미반영(overrides ratio 15). 산출 대비: Claude Ultra $19,040/mo vs 실측 $8,861/mo.
-2. **윈도우·캐시 미터링 미반영** — 월간 multiplier 단일(src/lib/calculator.ts calculateMonthlyTasks). 5h/w/mo 바인딩 min-window(R1), cache-read barely counts·cache write≈uncached·output 4-7× limit weight(R4), provider별 cache discount 0.05-0.1× vs parsers 0.5× 일괄 가정(R5) 모두 누락.
+1. **티어 환산 공식 괴리(최대 2.15배)** — data/overrides.json tierRatioFrom marketing ratio(5×/20×/15×/12×)를 usage ratio로 해석(parsers.ts 527-528). Wokey 실측 weekly: Claude Max 5x=3.7×Pro(공식 5×), Ultra=9.6×Pro weekly·18× 5h window(공식 20×). ChatGPT Pro $200 allowance 2026-09-29 20×Plus→10×Plus 반감 미반영(overrides ratio 15). **핵심 원인은 marketing ratio(20×) vs 실측 weekly 배율(9.6× Pro) 괴리로 한정한다.** 산출 `$19,040/mo` vs Wokey 실측 `$8,861/mo`(2.15×)는 **apples-to-apples 비교가 아님**: Wokey는 92% cache-read 고정 트래픽 분할·주간 바인딩·Ultra model mix(Fable 5.2 12% of value) 기준이고, 현재 프로젝트는 월간 단일 배수·Opus 5.5 단일·awesome-coding-plan Pro 기준(24.6억 tokens/mo)이다. 두 지표 모두 공식 API 정가 달러 기준이며 Pro 기준선($952 vs $925)은 근접하나, 전제 차이로 인해 2.15×는 방향성·크기 진단이지 정밀 오차율이 아니다.
+2. **윈도우·캐시 미터링 미반영** — 월간 multiplier 단일(src/lib/calculator.ts calculateMonthlyTasks). 5h/w/mo 바인딩 min-window(R1), cache-read barely counts·cache write≈uncached·output 4-7× limit weight(R4) 누락. **캐시 단가 0.5× 추정은 `scripts/lib/parsers.ts` 101-107행의 결측 시 잠재 fallback일 뿐, 현재 배포 데이터(`public/data/plans-latest.json` 26/26 모델 전부 `priceOrigin: "litellm"`)에서는 미발동이며 현재 수치 이동은 0이다.** 실제 프로바이더 캐시 비율 범위는 `0.05~0.25×`(Anthropic/OpenAI/Google 0.050×, xAI `grok-4.7` 0.250×)이며, 현재 데이터와 모순 없음.
 3. **결정 흐름 부재** — keep/cancel 4상(benchlm), 사용량→추천 카드(aisubscriptioncomparison), 연간 결제 토글(aiplans/the-ai-corner $17 annual), 번들 혜택 체크(storage/agents), break-even 전부 없음.
-4. **score provenance·effort 미반영** — scoreSource 전량 curated(overrides.json), Grok 4.7 46.4 vs AA 35.5(+10.9 과대), Fable 5.2(Ultra 최강 모델 62-64.6) 플랜 누락, effort level(max/xhigh/high) 점수·cost 분리 없음(R7).
+4. **score provenance·effort 미반영** — scoreSource 전량 `curated`(출처·버전·수집일 미명시, `data/overrides.json`), Grok 4.7 `46.4` vs CARE Institute가 2026-11-19에 인용한 `AA Intelligence Index v5.0.1` `35.5`(수치차 10.9이나 **버전·시점 불일치로 '과대' 확정 불가**, 현재 `v5.1.1` 기준 재측정 필요), Fable 5.2(Ultra 최강 모델 62-64.6) 플랜 누락, effort level(max/xhigh/high) 점수·cost 분리 없음(R7).
 5. **성능·테스트 공백** — 번들 381KB 단일 청크+테이블 가상화 없음(최악 100플랜×50모델), fetch 실패 무음 catch(App.tsx 162행), UI 컴포넌트 테스트 0·E2E 0(01 4.5), CSP 미설정.
 
 ### 1.3 가장 강력한 벤치마크 톱3
 1. **R1 peterwwillis/calculate-ai-cost** — 아키텍처(ADR·fact-once id 참조·make 단일 진입)·운영(data_gaps/freshness/break-even/worst-case) 최강.
 2. **R4 Wokey coding-plan-comparison** — 실측 데이터 모델(배수·윈도우·미터링·분산)·측정 방법론 공개.
-3. **R3 suzhe.ai ecosystem** — API 과금 미시구조(cache breakeven 21.74%·cliff·Batch·geo)·데이터 인용(DOI/MCP)·디자인 원칙(unavailable-hide).
+3. **R3 suzhe.ai ecosystem** — API 과금 미시구조(cache breakeven 21.74% = `(1.25+0.10N)/(N+1)=1` 유도·cliff·Batch·geo)·디자인 원칙(unavailable-hide). ※ DOI/MCP/llms.txt는 R3 생태계 특징이나 본 프로젝트에는 과잉 설계로 제외(4 C8).
 
 ### 1.4 자동 결정 내역(사용자 확인 없이 Best Default 선택)
 | 결정 항목 | 선택 | 근거 |
@@ -60,7 +61,7 @@ AiPlanPick은 **비교 코어(계산기+테이블+데이터 fallback)는 완성�
 - **데이터**: fact-once id 참조·ADR 기록·make 단일 진입·참조 무결성 테스트(R1) / 측정 방법론 공개+median per account+hand-check gate(R4) / cache-first+cooling+rate-limit protection(A3/TYSJY) / unmeasured=unrank 원칙(R7)
 - **과금 모델**: min-window binding(R1) / cache read free·write≈uncached·output 4-7× weight(R4) / provider별 cache discount 실제비율·reasoning 분할(R5/R7/AA) / effort level 분리(R7)
 - **UX**: unavailable-hide·timing hint·device-tier(R3 suzhe-ui) / 결정 4상+출처 체크일 전량(R6 benchlm) / median half range 표기(R4) / 광고 독립성 공개(F4 회피)
-- **운영**: 연간 결제 토글(R2) / DOI+llms.txt+MCP 노출(R3) / E2E+UI 테스트(01 4.5 공백) / CSP 헤더 추가(01 4.5)
+- **운영**: 연간 결제 토글(R2) / E2E+UI 테스트(01 4.5 공백) / CSP 헤더 추가(01 4.5) / ※ DOI+llms.txt+MCP 노출(R3)은 본 프로젝트 목적 대비 과잉 설계로 **제외 권고(4 C8)**
 
 ### 3.2 절대 피해야 할 안티패턴(AP1~AP8, 03h)
 AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3 수기 데이터 정체 무방비(F3) AP4 affiliate 편향+스테일 병기(F4) AP5 미측정 배수 노출(F5) AP6 단일 구독-저렴 프레임(F6 Copilot 1.5-2×) AP7 fetch 실패 무음(F1#1) AP8 GitHub Pages 부적합 풀스택(F1) + NO FALLBACK 원칙(R2)은 데이터 무결성 vs 가용성 tradeoff로 현재 fallback 유지(선별 차용 금지)
@@ -68,6 +69,8 @@ AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3
 ---
 
 ## 4. 고도화 청사진 To-Be Upgrade Plan
+
+> **추적성 주석:** A4·B5·C2·C3·C9는 하위 `03a~03i`의 개별 근거 조각을 종합해 상위 문서(`01` baseline + 감사 결과)에서 도출한 항목이다. 최종 실행 순서는 **4.1 권장 실행 순서**를 따른다.
 
 ### Track A — 즉시 투입·고임팩트(기존 구조 유지)
 
@@ -106,10 +109,10 @@ AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3
 - 기대: 유지보수
 - 리스크/Breaking: 낮음(색상 동일 유지 시)
 
-**A6. 모바일 중복 라벨·aria 정리**
-- 출처: 자체(01 3.4) bar-cell-label aria-hidden true+텍스트 혼재(183행)
-- 방안: aria-hidden 제거·sr-only 통일
-- 기대: a11y 정확
+**A6. 모바일 시각 라벨 정리**
+- 출처: 자체(01 3.4) `src/components/ComparisonTable.tsx` 182행 `bar-cell-label`은 `aria-hidden="true"`이므로 **스크린리더 중복 라벨은 아님**. 모바일 `@container`에서만 `display:block`으로 노출되는 시각 라벨이며 `progressbar`의 `aria-label`과 병존
+- 방안: 시각 라벨 의도를 유지한 채 `aria-hidden="true"` 표기·CSS 주석만 명확화(스크린리더 중복 수정 불필요)
+- 기대: 코드 의도 가독성
 - 리스크: 없음
 
 ### Track B — 핵심 기능·UX 고도화 및 차별화(경쟁작 약점 공략)
@@ -132,7 +135,7 @@ AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3
 - 문제: overrides.json priceUsd 월 정가 단일
 - 방안: annualPriceUsd·promoUntil 필드 추가(overrides)+UI 토글·정가 표기 유지
 - 기대: 실구매 의사결정 정확
-- 리스크/Breaking: **중상(schema PlansLatestSchema 추가=데이터 호환, snapshot 재생성 필요)**
+- 리스크/Breaking: **낮음(Zod optional 필드로 `annualPriceUsd`·`promoUntil` 추가 시 기존 JSON·snapshot 후방 호환, Breaking 아님; UI 토글·생성 로직 변경만 필요)**
 
 **B4. break-even 뷰(구독 vs API 정가)**
 - 출처: R1 subscription_vs_api_break_even.csv(03a 1)·R3 estimator saves ~57%(03c)
@@ -180,17 +183,18 @@ AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3
 - 문제: scripts/lib/parsers.ts 정규식 의존·mo 컬럼만·갱신일 nowIso 일괄(445행)
 - 방안: 블록별 테이블 스키마 파서(5h/w/mo 컬럼 매핑)·updated 노트 파싱·IDE 플랜 블록 분리 수집·data_freshness.csv(gaps 포함) 산출
 - 기대: R1급 운영 데이터
-- 리스크/Breaking: **상(출력 JSON 구조 변경=PlansLatestSchema 확장, snapshot 호환 필요)**
+- 리스크/Breaking: **중(5h/w/mo 필드를 Zod optional로 추가하면 기존 JSON·snapshot 후방 호환, Breaking 아님; 필수 필드로 승격 시에만 Breaking)**
 
-**C5. 캐시 discount 실비율·reasoning 반영**
-- 출처: R5 litellm cache_read 우선+0.5× 가정 오류(parsers 105-107)·AA segmentation(03g 5)
-- 방안: cachedInputPer1M 우선 유지, estimated fallback 0.1× 재검토(provider별 테이블)·reasoningPer1M 필드 추가( litellm 별도 키 확인 후)
-- 리스크/Breaking: 상(가정 변경=수치 전반 이동, 공식 문서 갱신 필수)
+**C5. 캐시 discount 실비율·reasoning 반영 (보류)**
+- 출처: R5 litellm cache_read 우선+결측 시 잠재 fallback `inputPer1M*0.5`(parsers 101-107)·AA segmentation(03g 5)
+- 현재 상태: **코드상 잠재 fallback이며, 현재 배포 데이터(`public/data/plans-latest.json` 26/26 모델)에서는 미발동(현재 수치 이동 0)**. 실제 캐시 비율은 `0.050×` 24개 + `0.250×`(xAI) 2개 = `0.05~0.25×`
+- 방안: cachedInputPer1M 우선 유지, 향후 litellm 키 결측 대비 시 provider별 estimated 비율 재검토·reasoningPer1M 필드 추가(litellm 별도 키 확인 후)
+- 리스크/Breaking: 낮음~중(현재 수치 이동 0, 필드 추가 시 Zod optional로 후방 호환)
 
-**C6. score provenance AA v5.1.1 파이프**
-- 출처: R7 Grok 46.4 vs AA 35.5(+10.9)·effort 분리(03g 1)
-- 방안: fetch AA index JSON(per-effort) → overrides score 대체/보완 + effortSelector UI·Fable 5.2 플랜 추가
-- 리스크/Breaking: 상(score 재계산=순위 변동)
+**C6. score provenance AA v5.1.1 파이프 (보류)**
+- 출처: R7 Grok 4.7 `46.4`(`curated`, 출처·버전·수집일 미명시) vs CARE 2026-11-19 인용 `AA v5.0.1` `35.5`(버전·시점 상이로 '과대' 확정 불가)·effort 분리(03g 1)
+- 방안: **먼저 AA v5.1.1 기준 동일 지표 재측정** → 확인 후 overrides score 보완 + effortSelector UI·Fable 5.2 플랜 추가
+- 리스크/Breaking: 상(score 재계산=순위 변동, 버전 검증 선행 필수)
 
 **C7. 티어 환산 실측 보정**
 - 출처: R4 Wokey 3.7×/9.6× weekly·18× 5h(03d)·OpenAI Pro halve 09-29
@@ -198,42 +202,59 @@ AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3
 - 방안: tierRatioFrom ratio→실측 weekly multiplier table(provider별) 교체+5h/window별 배수 필드 추가·정가 비례 제거
 - 리스크/Breaking: **상(핵심 수치 전면 재계산=README·FAQ·Methodology 동반 갱신)**
 
-**C8. 데이터 노출 확장(DOI·llms.txt·MCP-readonly)**
+**C8. 데이터 노출 확장(DOI·llms.txt·MCP-readonly) — 과잉 설계(제외 권고)**
 - 출처: R3 .zenodo.json·llms.txt·zero-auth MCP(03c 3)
-- 방안: plans-latest.json DOI 등록·llms.txt 추가·read-only MCP companion(별도 repo)
-- 기대: 데이터 인용·에이전트 유입
-- 리스크: 중(인프라)
+- 제외 사유: R3는 reseller·MCP·USDT API를 결합한 상업 생태계(stars 0)이며, 본 프로젝트는 정적 $20/$100/$200 비교표가 목적. DOI 등록·별도 MCP companion repo·llms.txt는 운영·인프라 비용 대비 현재 사용자 가치 미검증(AP1 과잉 아키텍처와 동일군)
+- 결정: **제외 권고(보류도 불필요, 재평가 조건 없음)**
 
 **C9. 테스트·보안 보강**
 - 출처: 01 4.5 UI/E2E 0·CSP 없음
 - 방안: 컴포넌트 테스트(Vitest+jsdom)·URL round-trip 테스트·ErrorBoundary/DataFallback 테스트·E2E(도구 미확정) · CSP 헤더 _headers 추가
 - 리스크: 낮음(테스트 only)·CSP 배포 영향 중간
 
+### 4.1 권장 실행 순서 (Self-Audit 재조정 반영)
+
+| 순위 | 항목 | 근거 |
+| --- | --- | --- |
+| **1순위(즉시 착수)** | **A1** AdSlot unavailable-hide, **A2** `src/App.tsx` 무음 catch 피드백, **C9** 단위/UI 테스트 + CSP, **C7** 티어 환산 실측 보정(전제 정렬 선행 후) | A1/A2/C9는 확인된 저위험 결함·공백, C7은 유일하게 검증된 최대 수치 괴리의 직접 해법(단 Wokey 92% cache-read·주간 바인딩·modelmix 전제 정렬 먼저) |
+| **보류** | B1, B3, B4, C1~C6, A3~A6, B2, B5 | 데이터 신뢰(C7)·버전 검증(C6) 또는 확장 시점 대기, 현재 규모 대비 체감 이득 미확인 |
+| **제외 권고** | **C8** DOI·llms.txt·MCP | 현재 정적 비교 도구 목적 대비 과잉 설계(AP1 동일군) |
+
 ---
 
-## 5. 검증된 1차 출처 목록(전체 URL)
+## 5. 출처 목록 (1차 직접 검증 / 간접 참조 분리)
 
-직접 확인(webfetch/README/issues) 목록:
-- https://github.com/peterwwillis/calculate-ai-cost (README 전체·wizard·reports·ADR 0001)
-- https://peterwwillis.github.io/calculate-ai-cost/ (검색 스니펫·README 내 site)
-- https://github.com/x2v-co/aiplans (README 전체·issues 4)
-- https://aiplans.dev (README 내 링크·기능 목록)
-- https://github.com/suzhe-ai/ai-pricing-index (README 전체)
-- https://suzhe-ai.github.io/ai-pricing-index/ (README 내 portal·매트릭스 스니펫)
-- https://github.com/suzhe-ai/suzhe-ui (README 전체·rejected.md 링크)
-- https://suzhe.ai/ai-compare · https://suzhe.ai/en/ai-compare (README ecosystem 링크)
-- https://wokey.ai/coding-plan-comparison (전체 테이블·방법론·FAQ)
-- https://wokey.ai/claude-usage-limits (전체)
-- https://github.com/mahonzhan/awesome-coding-plan (README 전체·issues 12 목록)
-- https://github.com/TYSJY/ai-subscription-prices (README 전체·issues)
-- https://careinstitute.ai/blog/ai-subscription-value-per-dollar/ (전체·CSV 링크)
-- https://artificialanalysis.ai/models (Intelligence Index v5.1.1·FAQ·segmentation)
-- https://benchlm.ai/tools/ai-subscription-check (전체·출처 50+)
-- https://aisubscriptioncomparison.com/tools/calculator/ (전체)
-- https://www.the-ai-corner.com/p/which-ai-plan-to-pay-for-2026-calculator (본문 1차·paywall)
-- https://tanstack.com/table/latest/docs/framework/react/guide/virtualization (가이드)
-- https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency (concurrency)
-- https://github.com/BerriAI/litellm · https://github.com/pydantic/genai-prices (README 링크·parsers 소비 코드 대조)
-- SemiAnalysis via explainx: https://www.explainx.ai/blog/semianalysis-claude-vs-chatgpt-subscription-api-value-limit-testing-2026 (careinstitute 인용·직접 미방문 → 간접)
-- https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x (Wokey 인용·직접 미방문 → 간접)
-- 미확인: HN/Reddit 직접 스레드(R1/R3 피드백), Poe/OpenRouter 구독 페이지(제외), litellm reasoning/off-peak 필드, Wokey 데이터 라이선스, Playwright 등 E2E 도구
+### 5.1 직접 검증된 1차 출처 (webfetch로 원문 확인)
+
+| 출처 | 확인 범위 |
+| --- | --- |
+| https://github.com/peterwwillis/calculate-ai-cost | README 전체·wizard·reports·ADR 0001·stars/commits |
+| https://github.com/x2v-co/aiplans | README 전체·issues 4·stars/commits |
+| https://github.com/suzhe-ai/ai-pricing-index | README 전체(1.25×/0.10× 근거 포함)·stars/commits |
+| https://github.com/suzhe-ai/suzhe-ui | README 전체·rejected.md 링크·stars |
+| https://wokey.ai/coding-plan-comparison | 전체 테이블·방법론·FAQ·limit changes |
+| https://wokey.ai/claude-usage-limits | 전체(주간 값·캐시 분할·R² 0.965) |
+| https://github.com/mahonzhan/awesome-coding-plan | README 전체(3윈도우 표·tokenizer 표)·issues 12 목록 |
+| https://github.com/TYSJY/ai-subscription-prices | README 전체·issues |
+| https://careinstitute.ai/blog/ai-subscription-value-per-dollar/ | 전체·frontier value score·effort curves·CSV 링크 |
+| https://artificialanalysis.ai/models | Intelligence Index v5.1.1(9 evals)·FAQ·segmentation |
+| https://benchlm.ai/tools/ai-subscription-check | 전체·출처 43 links |
+| https://aisubscriptioncomparison.com/tools/calculator/ | 전체(affiliate·April 2026 스테일 확인) |
+| https://www.the-ai-corner.com/p/which-ai-plan-to-pay-for-2026-calculator | 공개 본문 1차(계산기 본체는 paywall) |
+| https://tanstack.com/table/latest/docs/framework/react/guide/virtualization | Virtualization Guide |
+| https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency | concurrency 문서 |
+| **로컬 코드베이스 1차 검증** | `src/App.tsx`, `src/lib/calculator.ts`, `src/lib/types.ts`, `src/lib/tiers.ts`, `src/components/ComparisonTable.tsx`, `src/components/AdSlot.tsx`, `scripts/fetch-data.ts`, `scripts/lib/parsers.ts`, `data/overrides.json`, `data/task-presets.json`, `public/data/plans-latest.json`, `public/_headers`, `.github/workflows/update-data.yml`, `vitest.config.ts`, `package.json`, `dist/assets/index-dA4rvq_8.js` |
+
+### 5.2 간접 인용·미방문 참조 링크 (1차 검증 아님)
+
+| 링크 | 확인 경로 | 비고 |
+| --- | --- | --- |
+| https://peterwwillis.github.io/calculate-ai-cost/ | 검색 스니펫 + R1 README 링크 | 직접 fetch 미실시 |
+| https://aiplans.dev | R2 README 링크·기능 목록 | 직접 fetch 미실시 |
+| https://suzhe-ai.github.io/ai-pricing-index/ | 검색 스니펫 + R3 README 링크 | 직접 fetch 미실시 |
+| https://suzhe.ai/ai-compare · https://suzhe.ai/en/ai-compare | R3 README ecosystem 링크 | 직접 fetch 미실시 |
+| https://github.com/BerriAI/litellm · https://github.com/pydantic/genai-prices | 현재 프로젝트 README 링크 + `scripts/lib/parsers.ts` 소비 코드 대조 | 상류 저장소 자체 미방문 |
+| https://www.explainx.ai/blog/semianalysis-claude-vs-chatgpt-subscription-api-value-limit-testing-2026 | CARE Institute 인용 | 직접 미방문(간접) |
+| https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x | Wokey·CARE 인용 | 직접 미방문(간접) |
+
+**미확인 항목:** HN/Reddit 직접 스레드(R1/R3 피드백), Poe/OpenRouter 구독 페이지(제외), litellm reasoning/off-peak 필드, Wokey 데이터 라이선스, Playwright 등 E2E 도구.

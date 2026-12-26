@@ -11,12 +11,13 @@
 | --- | --- | --- | --- |
 | Claude Opus 5.5 | 59.0 (overrides.json) | 59.1 (max, careinstitute AA v5.0.1 인용) | 근접 |
 | GPT-6.3 Astra | 64.0 | 61 (max, AA v5.1.1 FAQ top4) | +3 |
-| Grok 4.7 | 46.4 | 35.5 (careinstitute: "Grok 4.7 scores 35.5 on the index") | **+10.9 과대** |
+| Grok 4.7 | 46.4 (`scoreSource: "curated"`, 출처·버전·수집일 미명시) | 35.5 (CARE Institute 2026-11-19 인용, **AA Intelligence Index v5.0.1**) | 수치차 10.9이나 **버전·시점 불일치로 '과대' 확정 불가** — 현재 `v5.1.1` 기준 재측정 필요 |
 | Claude Fable 5.2 | 미포함(플랜 모델 목록에 없음) | 62 (max)/64.6(v5.0.1 top) | 플랜 누락(Ultra 최강 모델) |
 | Gemini 4 Neon | 62.0 | 61.4 (xhigh, careinstitute) | 근접 |
 | Claude Sonnet 5.5 | 55.5 | 미확인 | 미확인 |
 
 - scoreSource 전량 "curated"(overrides.json) — AA index v5.1.1(9 evals: AA-Briefcase v1.1, AutomationBench-AA v1.5, Terminal-Bench 4.1, FrontierCode-AA 2.0, AA-Omniscience v1.1, GDP.pdf v1.1, HLE-Diamond, FrontierPhysics, Terminal-Bench-Science 0.1) 연동 없음
+- **버전·시점 주의(2026-12-26 Self-Audit 보정)**: 위 표의 35.5는 CARE Institute가 2026-11-19 접근한 **AA v5.0.1** 수치이며, 직접 확인한 현재 사이트는 **AA v5.1.1**(FAQ에 Grok 4.7 point score 미게재). 따라서 Grok 4.7 `46.4 vs 35.5`는 동일 지표·버전·시점 비교가 아니며, '과대' 확정 결론은 보류하고 v5.1.1 기준 재측정이 선행되어야 함
 - **effort level 미반영**: AA는 effort별(max/xhigh/high/low) 점수 분리(Opus 5.6 max 65/xhigh 62/high 61). 현재 score 단일 — Fable 5.2 max effort $26.54/task vs low $3.10 (2.9× cost for +2.7 points) 같은 tradeoff UI 없음
 
 ## 2. 가치 점수 방법론 대조
@@ -36,4 +37,4 @@ CARE "What we don't know yet" 표: Claude Max derived unconfirmed, Google rule o
 cost per Intelligence Index task segmented answer/reasoning/cache write/cache hit/input — 현재 calculateTaskCost input(uncached+cached)+output only. cache write·reasoning 미반영(03e litellm reasoning 미소비 동일).
 
 ## 6. 결론
-최대 격차: score provenance(curated vs AA v5.1.1 per-effort), Grok 4.7 +10.9 과대, Fable 누락, effort UI, unmeasured unrank 원칙, cache write/reasoning cost.
+최대 격차: score provenance(curated vs AA per-effort, **동일 버전 재측정 필요**), Grok 4.7 수치차 10.9(버전 상이로 과대 미확정), Fable 누락, effort UI, unmeasured unrank 원칙, cache write/reasoning cost.

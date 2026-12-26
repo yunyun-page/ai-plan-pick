@@ -19,7 +19,15 @@
 | ChatGPT Pro $100 | ratio 5 / priceRatio 5 = factor 1.0 → 24.62× → $2,462/mo | $988/wk ≈ $4,281/mo (43×) | **-42% 과소**(Codex Pro $100 실측 높음) |
 | Claude Team Premium seat $125 | 미포함(other bucket? overrides에 없음) | $985/wk ≈ $4,267/mo (34×) | 플랜 누락 |
 
-### 원인(코드): data/overrides.json tierRatioFrom marketing ratios(5/20/15/12)를 usage ratio로 해석. Wokey "Ultra really is 9.6× Pro by weekly limit (Anthropic now says 10×); only the 5-hour window was near 20× (about 18×)" — 윈도우 혼동.
+> 표의 `% 과대`는 두 월간 환산값의 직접 비교 수치이며, 아래 **apples-to-apples 전제 단서**를 반드시 함께 읽어야 한다.
+
+### 원인(코드): data/overrides.json tierRatioFrom marketing ratios(5/20/15/12)를 usage ratio로 해석. Wokey "Ultra really is 9.6× Pro by weekly limit (Anthropic now says 10×); only the 5-hour window was near 20× (about 18×)" — **핵심 원인은 marketing ratio(20×) vs 실측 weekly 배율(9.6× Pro) 괴리**로 한정한다.
+
+### ⚠️ apples-to-apples 전제 단서 (2026-12-26 Self-Audit 보정)
+`$19,040/mo` vs Wokey `$8,861/mo`(2.15×)는 **동일 전제의 정밀 오차율이 아니다**:
+- **공통점**: 둘 다 공식 API 정가 달러 기준, Claude Pro 기준선 근접(현재 `$952/mo` vs Wokey `$925/mo`, 46~47.6×)
+- **전제 차이**: Wokey는 92% cache-read 고정 트래픽 분할(주간 301M total / 27.9M non-cache tokens)·주간 바인딩·Ultra model mix(Fable 5.2 12% of value, 13 accounts) 기준. 현재 프로젝트는 월간 단일 배수·Opus 5.5 단일·awesome-coding-plan Pro 기준(24.6억 tokens/mo, 47.6×) → 캐시율·윈도우·모델 구성이 상이
+- **결론**: 2.15×는 데이터 모델 왜곡의 방향성·크기 진단이며, 실행 시 Wokey와 동일 트래픽·윈도우 전제로 정렬한 뒤 재측정해야 함
 
 ### 윈도우 바인딩(R1 동일) — 현재 월간 단일 배수로 5h/w/mo 3윈도우 무시
 Wokey: Claude Pro weekly ≈ 7.4 full 5h windows; Max 5x ≈ 12 windows; Ultra ≈ 4 windows(verified no 5h limit). effective min-window 개념 없음.
@@ -63,7 +71,7 @@ Wokey week-over-week 라인(09-24→12-21) + Limit changes 캘린더(2026-09-13 
 ## 7. 결론 매트릭스
 | 항목 | Wokey | 현재 | 격차 |
 | --- | --- | --- | --- |
-| 티어 실측 배수 | 3.7×/9.6× weekly | marketing ratio 5×/20× | **대(수치 왜곡)** |
+| 티어 실측 배수 | 3.7×/9.6× weekly | marketing ratio 5×/20× | **대(marketing ratio vs 실측 weekly 괴리, 전제 상이)** |
 | 윈도우 | min bind + windows count | 월간 단일 | 대 |
 | 캐시 미터링 | read free/write=uncached/output 4-7× | price only | 대 |
 | 분산 표기 | median half range | 단일값 | 중 |

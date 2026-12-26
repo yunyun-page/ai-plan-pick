@@ -23,7 +23,7 @@
 ## 6대 축별 최대 발견 (교차 요약)
 
 ### 축1 기능 완성도·엣지 케이스
-- R4: 티어 환산 marketing ratio(5×/20×/15×/12×) vs 실측 weekly 3.7×/9.6× → Claude Ultra $19,040/mo 산출은 Wokey 실측 $8,861/mo 대비 2.15배 과대(03d 표)
+- R4: 티어 환산 marketing ratio(5×/20×/15×/12×) vs 실측 weekly 3.7×/9.6× → Claude Ultra $19,040/mo 산출은 Wokey 실측 $8,861/mo 대비 2.15배 괴리(**apples-to-apples 아님, 전제 차이 및 원인 한정은 03d 1 참조**)
 - R1: quota window min-binding·worst-case cache 50%·break-even CSV·data_gaps·freshness 14종 리포트
 - R3: cache write breakeven 21.74%·context cliff 272K 2×·geo +1.1×·Batch -61~66%·scheduled hike 사전 공지
 - R2: channel 분할·CNY/USD·coupon·ELO·annual toggle
@@ -52,8 +52,8 @@
 - R2 DB pool/SSR 대비 정적 우위 유지
 
 ### 축5 안정성·보안·운영·라이선스
-- R5: litellm cache 0.5× 일괄 가정 vs 실제 0.05-0.1× 과대 단가(Claude $0.20/$4=0.05×)
-- R7: Grok 4.7 score 46.4 curated vs AA 35.5 +10.9 과대
+- R5: litellm cache 0.5×는 결측 시 잠재 fallback이며 **현재 배포 데이터 26/26 미발동(수치 이동 0)**, 실제 캐시 비율 `0.05~0.25×`(Claude $0.20/$4=0.05×, xAI $0.5/$2=0.250×) — 상세 03e 2·5
+- R7: Grok 4.7 `46.4`(`curated`, 버전·수집일 미명시) vs CARE 2026-11-19 인용 AA v5.0.1 `35.5` — 버전·시점 상이로 **'과대' 확정 불가**, v5.1.1 재측정 필요 — 상세 03g 1
 - 라이선스: MIT/Apache-2.0(NOTICE)/CC BY 4.0 호환(03e 4)
 - 현재: CSP 미설정·UI/E2E 테스트 0(01 4.5)
 

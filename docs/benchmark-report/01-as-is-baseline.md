@@ -47,7 +47,7 @@ AiPlanPick은 **AI 구독제($20/$100/$200 티어)의 실질 월간 작업량을
 4. **`multiplerRatio` 필드가 override.json 일부 모델에만 존재** — Sonnet 5.5(0.7) 등. Flagship 외 모델 배수 근거(커뮤니티 매칭 재사용)가 약함.
 5. **`scoreSource: "curated"` 전량** — `data/overrides.json` 모든 모델 score가 hand-curated. 외부 벤치마크(AA Intelligence Index 등) 연동 없음.
 6. **404.html / robots / sitemap 정적** — `public/404.html`, `public/sitemap.xml`(생성일 기준 정적), 라우트 없음.
-7. **`dist/`가 커밋/배포 아티팩트로 존재** — 빌드 산출물이 워크트리에 남아있음(AGENTS.md Do-not-scan 대상).
+7. **`dist/`는 로컬 빌드 산출물로만 존재** — `git ls-files dist` 결과 0건(커밋 아님), 워크트리에 남아있는 빌드 결과물(AGENTS.md Do-not-scan 대상).
 
 ### 1.4 빠져 있는 핵심 사용자 흐름 (As-Is 갭 후보)
 
@@ -121,12 +121,12 @@ dependencies react/react-dom/zod/lucide-react만(4개). devDependencies 10개. *
 - Signal Ledger 토큰(`src/index.css` 6-39행, .stitch/DESIGN.md 기반 주석): 단일 accent(Signal Green #0E7C66/#35C49C) 승자 전용, 비승자 bar graphite #454B54/#A7B0BC. light-dark() 쌍 정의.
 - 폰트: Pretendard Variable + Outfit headings + JetBrains Mono 코드. tabular-nums 전역 클래스.
 - 모바일: @container(width<640px) stacked card table(250-428행) + @media(max-width:767px) 컨트롤 full-width(430-484행). WCAG 2.5.8 24px/40px 터치타겟 주석(72-76, 359-363행).
-- 접근성: skip link, tablist aria-selected/aria-controls, seg aria-pressed, progressbar role bar, caption sr-only, focus-visible accent outline 2px. 다만 `<details>` FAQ 아이콘 회전 group-open:rotate-45, bar-cell-label aria-hidden 중복 라벨(183행 aria-hidden true이면서 label 존재) 혼재.
+- 접근성: skip link, tablist aria-selected/aria-controls, seg aria-pressed, progressbar role bar(`aria-label` 포함), caption sr-only, focus-visible accent outline 2px. 다만 `<details>` FAQ 아이콘 회전 group-open:rotate-45, `src/components/ComparisonTable.tsx` 182행 `bar-cell-label`은 `aria-hidden="true"`이므로 **스크린리더 중복 라벨이 아니라 모바일 `@container`에서만 노출되는 시각 라벨**(코드 의도 주석 부족).
 
 ### 3.5 마찰 지점 (As-Is)
 - 컷라인 슬라이더가 Balanced 모드에서만 노출 → SOTA 전환 시 슬라이더 사라짐(URL cutline 파라미터 잔류).
 - metric==='api-value'일 때 프리셋/커스텀 토큰 UI 전체 미노출(ControlBar 188행) — "API Value" 메트릭에서 작업량 프리셋 선택 불가(의미 없음은 맞으나 해명 UI 없음).
-- 테이블 헤더 th.colRelative w-[34%] 고정 + bar-cell-label aria-hidden — 모바일 중복 라벨.
+- 테이블 헤더 th.colRelative w-[34%] 고정 + bar-cell-label `aria-hidden="true"`(182행) — 모바일 시각 라벨만 노출(스크린리더 중복 아님).
 - 파레토 확장 상태 expandedPlanIds 전역 객체 — 탭 이동 시 초기화 안 됨(다른 탭 갔다 오면 확장 유지? planId key 동일하면 유지).
 - URL replaceState에 hash 보존하나 뒤로가기 미지원(history.pushState 아님) — 공유는 되나 브라우저 백버튼 상태 복원 안 됨.
 - 초기 readUrlState가 initialState useState 1회 캡처(120행) → URL 직접 편집 후 reload 외 재읽기 없음.
