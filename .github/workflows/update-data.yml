@@ -30,6 +30,8 @@ jobs:
         run: npm ci
 
       - name: Fetch and merge pricing & plan data
+        env:
+          AA_INDEX_URL: ${{ vars.AA_INDEX_URL }}
         run: npx tsx scripts/fetch-data.ts
 
       - name: Run tests

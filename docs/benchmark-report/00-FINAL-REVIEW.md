@@ -185,16 +185,17 @@ AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3
 - 기대: R1급 운영 데이터
 - 리스크/Breaking: **중(5h/w/mo 필드를 Zod optional로 추가하면 기존 JSON·snapshot 후방 호환, Breaking 아님; 필수 필드로 승격 시에만 Breaking)**
 
-**C5. 캐시 discount 실비율·reasoning 반영 (보류)**
+**C5. 캐시 discount 실비율·reasoning 반영 (구현 완료 — 2026-12-26)**
 - 출처: R5 litellm cache_read 우선+결측 시 잠재 fallback `inputPer1M*0.5`(parsers 101-107)·AA segmentation(03g 5)
 - 현재 상태: **코드상 잠재 fallback이며, 현재 배포 데이터(`public/data/plans-latest.json` 26/26 모델)에서는 미발동(현재 수치 이동 0)**. 실제 캐시 비율은 `0.050×` 24개 + `0.250×`(xAI) 2개 = `0.05~0.25×`
-- 방안: cachedInputPer1M 우선 유지, 향후 litellm 키 결측 대비 시 provider별 estimated 비율 재검토·reasoningPer1M 필드 추가(litellm 별도 키 확인 후)
-- 리스크/Breaking: 낮음~중(현재 수치 이동 0, 필드 추가 시 Zod optional로 후방 호환)
+- 구현: `estimateCacheRatio()`로 provider별 추정(claude/gpt/gemini 0.05, grok 0.25, default 0.1), `reasoningPer1M` optional 필드·스키마·파서 반영(현재 데이터 reasoningPer1M 없음 → 수치 이동 0)
+- 리스크/Breaking: 낮음(Zod optional 후방 호환)
 
-**C6. score provenance AA v5.1.1 파이프 (보류)**
+**C6. score provenance AA v5.1.1 파이프 (파이프 구현 완료·opt-in 비활성)**
 - 출처: R7 Grok 4.7 `46.4`(`curated`, 출처·버전·수집일 미명시) vs CARE 2026-11-19 인용 `AA v5.0.1` `35.5`(버전·시점 상이로 '과대' 확정 불가)·effort 분리(03g 1)
-- 방안: **먼저 AA v5.1.1 기준 동일 지표 재측정** → 확인 후 overrides score 보완 + effortSelector UI·Fable 5.2 플랜 추가
-- 리스크/Breaking: 상(score 재계산=순위 변동, 버전 검증 선행 필수)
+- 구현: `scripts/lib/aa-index.ts`(`parseAaIndexJson`/`mergeAaScores`) + `scripts/fetch-data.ts` `AA_INDEX_URL` opt-in(미설정 시 미동작) + `.github/workflows/update-data.yml` `env: AA_INDEX_URL: ${{ vars.AA_INDEX_URL }}` 전달. 점수 provenance(`scoreSource`/`scoreVersion`/`scoreVerifiedAt`) 스키마·파이프 반영
+- 남은 선행 조건: **AA v5.1.1 기준 동일 지표 재측정 후 GitHub Variable `AA_INDEX_URL` 등록** 시 활성화, effortSelector UI·Fable 5.2 플랜은 미구현
+- 리스크/Breaking: 상(활성화 시 score 재계산=순위 변동)
 
 **C7. 티어 환산 실측 보정**
 - 출처: R4 Wokey 3.7×/9.6× weekly·18× 5h(03d)·OpenAI Pro halve 09-29
@@ -219,6 +220,23 @@ AP1 과잉 아키텍처(F1 Workers+D1) AP2 오픈 provider 등록 스팸(F2) AP3
 | **1순위(즉시 착수)** | **A1** AdSlot unavailable-hide, **A2** `src/App.tsx` 무음 catch 피드백, **C9** 단위/UI 테스트 + CSP, **C7** 티어 환산 실측 보정(전제 정렬 선행 후) | A1/A2/C9는 확인된 저위험 결함·공백, C7은 유일하게 검증된 최대 수치 괴리의 직접 해법(단 Wokey 92% cache-read·주간 바인딩·modelmix 전제 정렬 먼저) |
 | **보류** | B1, B3, B4, C1~C6, A3~A6, B2, B5 | 데이터 신뢰(C7)·버전 검증(C6) 또는 확장 시점 대기, 현재 규모 대비 체감 이득 미확인 |
 | **제외 권고** | **C8** DOI·llms.txt·MCP | 현재 정적 비교 도구 목적 대비 과잉 설계(AP1 동일군) |
+
+### 4.2 구현 현황 (2026-12-26 기준, 커밋 반영)
+
+| 항목 | 상태 | 구현 위치 |
+| --- | --- | --- |
+| A1~A6 | 구현 완료 | `AdSlot.tsx` hidden 마커, `App.tsx` fetchError 배너·pushState/popstate, `ControlBar.tsx` SOTA 안내, `ComparisonTable.tsx` provider-dot CSS 토큰·시각 라벨 주석 |
+| B1~B6 | 구현 완료 | `DecisionTools.tsx`(QuickFinder/KeepCancel/BreakEven), `ControlBar.tsx` 연간 결제·50% 캐시, `calculator.ts` `effectivePriceUsd`, README 독립성 정책 |
+| C1 | 구현 완료(대용량 파레토 리스트) | `ComparisonTable.tsx` `ParetoModelList` `@tanstack/react-virtual`(>12 모델 시) |
+| C2 | 구현 완료 | `App.tsx` lazy `InfoSections`/`DecisionTools` + Suspense |
+| C3 | 구현 완료 | `src/lib/ranking.ts` 분리 |
+| C4 | 구현 완료 + 후속 정교화 | `parsers.ts` 3윈도우·상류 갱신일·IDE 파서, `scripts/lib/reports.ts` freshness_basis·stale_multiplier 갭(>30일) |
+| C5 | 구현 완료 | `parsers.ts` `estimateCacheRatio`, `reasoningPer1M` optional |
+| C6 | 파이프 구현·opt-in 비활성 | `aa-index.ts`, `fetch-data.ts` `AA_INDEX_URL`, `update-data.yml` vars 전달. v5.1.1 검증·Variable 등록 대기 |
+| C7 | 구현 완료 | `data/overrides.json` `measuredBasis`·`measuredMonthlyMultiplier`, `parsers.ts` 실측 보정(정가 비례 제거) |
+| C8 | 미구현(제외 권고) | — |
+| C9 | 구현 완료 + CI 게이트 | UI/App/파이프라인 테스트 26건, CSP `_headers`, `.github/workflows/ci.yml`(push/PR tag test+build) |
+| 후속(2026-12-26 2차) | 구현 완료 | `.github/workflows/ci.yml`, `scripts/lib/reports.ts`, `update-data.yml` `AA_INDEX_URL` env, 문서 최신화 |
 
 ---
 

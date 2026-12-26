@@ -105,7 +105,7 @@ After attaching a custom domain, enable **Always Use HTTPS** and update `<link r
 ## Data Independence & Advertising Policy
 
 - AiPlanPick does not sell subscriptions, reseller access, or affiliate links. Ad slots are hidden until an independent monetization policy is approved (`src/components/AdSlot.tsx`), so rankings are not influenced by commissions.
-- Data freshness is shown in the UI (`Data updated`, `Live sync OK` / `Fallback active`) and in `public/data/data-freshness.csv`; missing facts are enumerated in `public/data/data-gaps.csv`.
+- Data freshness is shown in the UI (`Data updated`, `Live sync OK` / `Fallback active`) and in `public/data/data-freshness.csv` (with `freshness_basis`: measured/upstream/fetch); missing or stale facts (>30 days) are enumerated in `public/data/data-gaps.csv` (`stale_multiplier`).
 - Measured plan multipliers use independent weekly API-value measurements (`data/overrides.json` `measuredBasis`, 92% cache-read traffic split) rather than marketing tier ratios. Unmeasured plans retain community or scaled values and are labeled accordingly.
 - Model scores are `curated` by default (`scoreSource`, `scoreVersion`, `scoreVerifiedAt`); an Artificial Analysis Intelligence Index sync is available via `AA_INDEX_URL` only after the index version is verified.
 

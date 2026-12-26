@@ -1,1 +1,12 @@
 plan_id,model_id,gap_type,reason
+google-ai-pro-20,gemini-4-carbon,stale_multiplier,Effective multiplier data is 32 days old (> 30d)
+google-ai-pro-20,gemini-4-neon,stale_multiplier,Effective multiplier data is 35 days old (> 30d)
+google-ai-pro-20,gemini-4-hydrogen,stale_multiplier,Effective multiplier data is 43 days old (> 30d)
+google-ai-ultra-100,gemini-4-carbon,stale_multiplier,Effective multiplier data is 44 days old (> 30d)
+google-ai-ultra-100,gemini-4-neon,stale_multiplier,Effective multiplier data is 37 days old (> 30d)
+google-ai-ultra-100,gemini-4-hydrogen,stale_multiplier,Effective multiplier data is 37 days old (> 30d)
+google-ai-ultra-200,gemini-4-carbon,stale_multiplier,Effective multiplier data is 32 days old (> 30d)
+google-ai-ultra-200,gemini-4-neon,stale_multiplier,Effective multiplier data is 35 days old (> 30d)
+google-ai-ultra-200,gemini-4-hydrogen,stale_multiplier,Effective multiplier data is 43 days old (> 30d)
+xai-supergrok-30,grok-4.7,stale_multiplier,Effective multiplier data is 53 days old (> 30d)
+xai-supergrok-heavy-200,grok-4.7,stale_multiplier,Effective multiplier data is 53 days old (> 30d)
