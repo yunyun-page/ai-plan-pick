@@ -1,12 +1,28 @@
 # AiPlanPick
 
+Last updated: 2026-12-26
+
 Compare real monthly task capacity across **$20, $100, and $200 AI subscription plans** in a single normalized comparison table (**best plan = 100%**).
 
-- **Stack**: Vite + React + TypeScript + Tailwind CSS v4 + Zod + Vitest
-- **Hosting**: Cloudflare Pages (static `dist/` build)
-- **Data Automation**: GitHub Actions daily sync (`03:00 UTC`) with schema validation & fallback safety
+- Normalized monthly task comparison across ChatGPT, Claude, Gemini, and Grok plans
+- **Balanced** (score cutline, default 90%) and **SOTA** model selection modes
+- Two metrics: estimated **Monthly Tasks** and **API Value / $1**, with task presets (Coding Agent, General Chat, Deep Reasoning) and custom token/cache inputs
+- Budget tier tabs (`$20` / `$100` / `$200`) plus **Best Tier** across all plans
+- English/Korean UI, URL-synced view state, daily automated data refresh with schema validation and fallback safety
 
-## Local Development
+## Tech Stack
+
+- **Frontend**: Vite + React 19 + TypeScript + Tailwind CSS v4 + Zod + lucide-react
+- **Testing**: Vitest
+- **Data script**: tsx (`scripts/fetch-data.ts`)
+- **Hosting**: Cloudflare Pages (static `dist/` build), deployed via Wrangler
+- **Automation**: GitHub Actions daily sync (`03:00 UTC`) + deploy
+
+## Prerequisites & Setup
+
+- **Node.js**: `>=24` (per `package.json` `engines`; CI uses Node 24)
+- **Install**: `npm install`
+- **Environment variables**: none required locally. Deployment uses repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (GitHub Actions only).
 
 ```bash
 # Install dependencies
@@ -25,6 +41,30 @@ npm test
 npm run build
 ```
 
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Vite dev server |
+| `npm run build` | Type-check (`tsc -b`) and build static bundle to `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm test` | Run Vitest suite once (`vitest run`) |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run fetch-data` | Refresh pricing/plan data from upstream sources |
+
+No standalone lint or typecheck script is defined; type-checking runs as part of `npm run build`.
+
+## Project Structure
+
+```text
+src/            React app (main.tsx, App.tsx), components/, lib/ (calculator, tiers, types, i18n)
+src/data/       plans-snapshot.json (bundled offline data snapshot, generated)
+scripts/        fetch-data.ts + lib/parsers.ts + tests
+data/           overrides.json (plans/models/scores/multipliers), task-presets.json
+public/         static assets, _headers, 404.html, data/ (generated JSON), robots/sitemap
+.github/        workflows/update-data.yml (daily data update + deploy)
+```
+
 ## Manual Calibration (`data/overrides.json`)
 
 `data/overrides.json` is the source of truth for plans, model mappings, benchmark scores, official tier scaling ratios, and manual overrides.
@@ -34,7 +74,7 @@ npm run build
 - **Scale a higher tier automatically**: Set `tierRatioFrom: { "planId": "<base-plan-id>", "ratio": <usage-ratio> }` with `"models": []`. The fetcher automatically scales the base plan's models using `baseMultiplier * (ratio / (planPrice / basePrice))` and labels them `Scaled` (`환산`).
 - **Task presets**: Edit `data/task-presets.json` to adjust default input tokens, prompt cache hit rates, or output tokens.
 
-After editing `data/overrides.json`, run `npm run fetch-data` to regenerate `public/data/prices.json` and `public/data/plans-latest.json`.
+After editing `data/overrides.json`, run `npm run fetch-data` to regenerate `public/data/prices.json` and `public/data/plans-latest.json` (plus `src/data/plans-snapshot.json`).
 
 ## Budget Tiers
 
@@ -48,9 +88,9 @@ The `$20` / `$100` / `$200` tabs group plans by subscription price (single sourc
 
 Plans outside these ranges are bucketed as `other` and appear only in **Best Tier**.
 
-## Cloudflare Pages Deployment
+## Deployment
 
-Production deploys run from GitHub Actions (`.github/workflows/update-data.yml`) using Wrangler, and the static site is hosted on Cloudflare Pages project `aiplanpick`.
+Production deploys run from GitHub Actions (`.github/workflows/update-data.yml`) using Wrangler, and the static site is hosted on Cloudflare Pages project `aiplanpick` at `https://aiplanpick.yunyun.page/`.
 
 - **Required repository secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
 - **Deploy command**: `npx wrangler pages deploy dist --project-name=aiplanpick --branch=main`
