@@ -405,9 +405,11 @@ export function parseAwesomeCodingPlanMarkdown(markdown: string): ParseMarkdownR
         cleanName,
         priceUsd,
         multiplier,
-        ...(h5 !== null || weekly !== null || multiplier !== null
-          ? { windows: { ...(h5 !== null ? { h5 } : {}), ...(weekly !== null ? { weekly } : {}), monthly: multiplier } }
-          : {}),
+        windows: {
+          ...(h5 !== null ? { h5 } : {}),
+          ...(weekly !== null ? { weekly } : {}),
+          monthly: multiplier,
+        },
         ...(upstreamUpdatedAt ? { upstreamUpdatedAt } : {}),
       });
     }

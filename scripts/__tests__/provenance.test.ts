@@ -95,7 +95,7 @@ describe('provenance, AA fallback and IDE snapshot schemas', () => {
   it('restores previous verified AA scores only when sourceHash matches', () => {
     const current = basePlans();
     const previous = mergeAaScores(current, [
-      { modelId: 'claude-opus-5-5', score: 68, effort: 'max', version: 'v5.1.1', verifiedAt: '2026-12-20' },
+      { modelId: 'claude-opus-5-5', score: 68, version: 'v5.1.1', verifiedAt: '2026-12-20' },
     ]);
     previous.sourceHash = 'a'.repeat(64);
     const currentWithNewerDate: PlansLatest = {

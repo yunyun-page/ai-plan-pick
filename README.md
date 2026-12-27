@@ -15,8 +15,8 @@ Compare real monthly task capacity across **$20, $100, and $200 AI subscription 
 - **Frontend**: Vite + React 19 + TypeScript + Tailwind CSS v4 + Zod + lucide-react
 - **Testing**: Vitest
 - **Data script**: tsx (`scripts/fetch-data.ts`)
-- **Hosting**: Cloudflare Pages (static `dist/` build), deployed via Wrangler
-- **Automation**: GitHub Actions daily sync (`03:00 UTC`) + deploy
+- **Hosting**: Cloudflare Pages (static `dist/` build), deployed via pinned `npx wrangler@4.176.0` in CI
+- **Automation**: GitHub Actions daily sync (`03:00 UTC`) with no-op skip + consolidated CI/deploy workflow
 
 ## Prerequisites & Setup
 
@@ -65,7 +65,7 @@ scripts/        fetch-data.ts + validate-generated.ts + lib/{parsers,aa-index,re
 data/           overrides.json (plans/models/scores/multipliers/measuredBasis), task-presets.json
 public/         static assets, theme-init.js, _headers, 404.html, data/ (generated JSON incl. ide-plans.json, CSV reports), robots/sitemap
 docs/           Design / benchmark reference documents
-.github/        workflows/update-data.yml (daily data update + deploy), ci.yml (push/PR checks), deploy.yml (push deploy)
+.github/        workflows/update-data.yml (daily data update + conditional deploy), ci.yml (PR/push verify + main deploy)
 ```
 
 ## Manual Calibration (`data/overrides.json`)
@@ -102,15 +102,15 @@ Plans outside these ranges are bucketed as `other` and appear only in **Best Tie
 
 ## Deployment
 
-Production deploys use Wrangler to push static `dist/` to Cloudflare Pages project `aiplanpick` (Direct Upload) at `https://aiplanpick.yunyun.page/`.
+Production deploys use pinned `npx --yes wrangler@4.176.0` in CI to push static `dist/` to Cloudflare Pages project `aiplanpick` (Direct Upload) at `https://aiplanpick.yunyun.page/`.
 
-- **Push deploys** (`.github/workflows/deploy.yml`): run on human `push` to `main` (and `workflow_dispatch`) and deploy the exact triggering commit (`github.sha`). Commits pushed by `GITHUB_TOKEN` in the daily data job do not re-trigger `push` workflows, avoiding double deploys.
-- **Daily scheduled deploys** (`.github/workflows/update-data.yml`): the `update` job fetches and validates data on `main`, runs tests and build, commits generated files, and exports the resulting commit SHA; the `deploy` job checks out that exact SHA and deploys it. Both `deploy.yml` and `update-data.yml` share a `production-deploy` concurrency group (`cancel-in-progress: false`) to serialize production deploys.
+- **Push & PR workflow** (`.github/workflows/ci.yml`): runs `validate:data`, `npm test`, and `npm run typecheck` in parallel, builds `dist/` with `vite build`, skips docs-only changes via `paths-ignore`, and uploads `dist/` to the `deploy` job on `push` to `main` (and `workflow_dispatch`). Commits pushed by `GITHUB_TOKEN` in the daily data job do not re-trigger `push` workflows, avoiding double deploys.
+- **Daily scheduled deploys** (`.github/workflows/update-data.yml`): the `update` job fetches and merges data, skips writing/committing/deploying when `hasMaterialDataChange()` finds no material change (ignoring `updatedAt` and fetch-only dates on community/scaled rows), and otherwise commits generated files and uploads `dist/` to the conditional `deploy` job (`changed == 'true'`). Both `ci.yml` and `update-data.yml` share a `production-deploy` concurrency group (`cancel-in-progress: false`).
 - **Required repository secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-- **Deploy command**: `npx wrangler pages deploy dist --project-name=aiplanpick --branch=main`
+- **Deploy command**: `npx --yes wrangler@4.176.0 pages deploy dist --project-name=aiplanpick --branch=main`
 - **Release protection**: deploy jobs use the GitHub `production` environment restricted to the `main` branch policy (no required reviewer gate, so scheduled daily deploys run unattended). Classic branch protection on `main` blocks force-pushes and branch deletion without requiring PR reviews or status checks that would block `GITHUB_TOKEN` data commits.
 
-Security and caching headers are preconfigured in `public/_headers` (including `Cache-Control: public, max-age=0, must-revalidate` for `/data/*.json`, which keeps the daily data fresh), and unknown paths return `public/404.html` with a real 404 status. The theme bootstrap is same-origin and the JSON-LD inline script is CSP-hash pinned; there is no SPA fallback because the app has no client-side routes.
+Security and caching headers are preconfigured in `public/_headers` (including `Cache-Control: public, max-age=0, must-revalidate` for `/data/*.json`, which keeps the daily data fresh, and `script-src 'self'`), and unknown paths return `public/404.html` with a real 404 status. The theme bootstrap is same-origin and there is no executable inline script (JSON-LD is non-executable data); there is no SPA fallback because the app has no client-side routes.
 
 After attaching a custom domain, enable **Always Use HTTPS** and update every absolute URL together: canonical/OG/Twitter/JSON-LD URLs in `index.html`, `public/robots.txt`, and `public/sitemap.xml`.
 
