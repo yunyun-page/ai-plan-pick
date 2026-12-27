@@ -21,6 +21,7 @@ import {
 import { AA_SCORE_SOURCE, mergeAaScores, parseAaIndexJson, restorePreviousAaScores } from './lib/aa-index.ts';
 import { buildFreshnessRows, buildGapRows, freshnessToCsv } from './lib/reports.ts';
 import { computeSourceHash } from './lib/source-hash.ts';
+import { STALE_GAP_THRESHOLD_DAYS } from '../src/lib/freshness.ts';
 
 const LITELLM_URL =
   'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
@@ -189,7 +190,7 @@ async function main() {
   });
 
   // AA scores are accepted only from HTTPS sources with the approved version/date.
-  let finalPlans = PlansLatestSchema.parse(mergedPlans);
+  let finalPlans: PlansLatest = mergedPlans;
   const aaIndexUrl = process.env.AA_INDEX_URL;
   const verifiedAaUrl = aaIndexUrl && isHttpsUrl(aaIndexUrl) ? aaIndexUrl : null;
   if (aaIndexUrl && !verifiedAaUrl) {
@@ -229,11 +230,10 @@ async function main() {
     }
   }
 
-  // Validate the final artifact before deriving health and writing any outputs.
-  finalPlans = PlansLatestSchema.parse(finalPlans);
+  // Validate the final artifact after deriving health and before writing any outputs.
   const freshnessRows = buildFreshnessRows(finalPlans, nowIso);
   const staleMultiplierCount = freshnessRows.filter(
-    (row) => typeof row.staleDays === 'number' && row.staleDays > 30
+    (row) => typeof row.staleDays === 'number' && row.staleDays > STALE_GAP_THRESHOLD_DAYS
   ).length;
   finalPlans = PlansLatestSchema.parse({
     ...finalPlans,

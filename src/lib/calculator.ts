@@ -66,8 +66,6 @@ export function effectivePriceUsd(plan: PlanEntry, billing: BillingPeriod = 'mon
     : plan.priceUsd;
 }
 
-export { classifyTierBucket } from './tiers.ts';
-
 export function calculateTaskCost(
   model: Pick<PlanModelEntry, 'inputPer1M' | 'cachedInputPer1M' | 'outputPer1M'>,
   task: TaskConfig

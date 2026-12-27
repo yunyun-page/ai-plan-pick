@@ -5,8 +5,6 @@ import {
   type FreshnessBasis,
 } from '../../src/lib/freshness.ts';
 
-export { STALE_GAP_THRESHOLD_DAYS, resolveFreshness };
-
 export interface FreshnessRow {
   planId: string;
   modelId: string;

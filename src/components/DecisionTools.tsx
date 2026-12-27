@@ -122,7 +122,7 @@ function QuickFinder({
         {match ? (
           <span className="font-semibold text-[var(--accent-winner-deep)]">
             {t.quickFinderMatch}: {match.planName} · ${match.priceUsd}
-            {billing === 'annual' ? '/yr-mo' : '/mo'} ·{' '}
+            {billing === 'annual' ? t.perYearMonth : t.perMonth} ·{' '}
             {metric === 'api-value'
               ? `×${match.model.multiplier.toFixed(1)}`
               : t.approxTasks(match.displayMonthlyTasks.toLocaleString(locale))}
@@ -154,10 +154,11 @@ function KeepCancel({
       ? 'keep'
       : cheaper
         ? 'cancel'
-        : plans.some(
+        : plan !== undefined &&
+            plans.some(
               (p) =>
-                p.providerId === plan?.providerId &&
-                effectivePriceUsd(p, billing) < effectivePriceUsd(plan!, billing)
+                p.providerId === plan.providerId &&
+                effectivePriceUsd(p, billing) < effectivePriceUsd(plan, billing)
             )
           ? 'downgrade'
           : 'keep';
@@ -248,14 +249,14 @@ function BreakEven({
         />
       </label>
       <p className="tabular-nums text-[13px] text-[var(--text-muted)]">
-        {row ? `${row.planName} ($${subscriptionUsd})` : '-'} vs API ≈ ${apiCostUsd.toFixed(2)}
+        {t.breakEvenVsApi(row ? `${row.planName} ($${subscriptionUsd})` : '-', apiCostUsd.toFixed(2))}
       </p>
       <p className="text-[13px] font-bold text-[var(--accent-winner-deep)]" aria-live="polite">
         {cheaperIsSub ? t.breakEvenSubscription : t.breakEvenApi}
       </p>
       <p className="text-[11px] text-[var(--text-muted)]">
         {billing === 'annual' ? t.billingAnnual : t.billingMonthly} ·{' '}
-        {Math.round(monthlyTokensM * 1000).toLocaleString(locale)}k tokens
+        {t.breakEvenTokensCount(Math.round(monthlyTokensM * 1000).toLocaleString(locale))}
       </p>
     </section>
   );

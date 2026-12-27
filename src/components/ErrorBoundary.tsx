@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { getStoredLang } from '../lib/i18n.ts';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -21,14 +22,6 @@ const COPY = {
   },
 } as const;
 
-function detectLang(): 'en' | 'ko' {
-  try {
-    return localStorage.getItem('aiplanpick-lang') === 'ko' ? 'ko' : 'en';
-  } catch {
-    return 'en';
-  }
-}
-
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false };
 
@@ -43,7 +36,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (!this.state.hasError) return this.props.children;
 
-    const copy = COPY[detectLang()];
+    const copy = COPY[getStoredLang()];
     return (
       <div
         role="alert"

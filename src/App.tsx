@@ -9,8 +9,9 @@ import {
   DEFAULT_CUTLINE_RATIO,
   INPUT_TOKENS_RANGE,
   OUTPUT_TOKENS_RANGE,
+  VIEW_TABS,
 } from './lib/constants.ts';
-import { TRANSLATIONS } from './lib/i18n.ts';
+import { getStoredLang, toLocale, TRANSLATIONS } from './lib/i18n.ts';
 import {
   PlansLatestSchema,
   TaskPresetsFileSchema,
@@ -51,21 +52,10 @@ const FALLBACK_PRESET: TaskPreset = {
 const parsedPresets = TaskPresetsFileSchema.safeParse(presetsData);
 const PRESETS: TaskPreset[] = parsedPresets.success ? parsedPresets.data.presets : [FALLBACK_PRESET];
 
-const TABS: ViewTab[] = ['20', '100', '200', 'best-tier'];
 const MODES: SelectionMode[] = ['balanced', 'sota'];
 const METRICS: CompareMetric[] = ['tasks', 'api-value'];
 const BILLINGS: BillingPeriod[] = ['monthly', 'annual'];
 const DATA_FETCH_TIMEOUT_MS = 8000;
-
-function getInitialLang(): Lang {
-  try {
-    const stored = localStorage.getItem('aiplanpick-lang');
-    if (stored === 'en' || stored === 'ko') return stored;
-  } catch {
-    // ignore storage errors
-  }
-  return 'en';
-}
 
 interface UrlState {
   tab: ViewTab;
@@ -108,7 +98,7 @@ function readUrlState(): UrlState {
   const cutlineParam = rawCutline === null || rawCutline.trim() === '' ? Number.NaN : Number(rawCutline);
 
   return {
-    tab: TABS.includes(tabParam as ViewTab) ? (tabParam as ViewTab) : '20',
+    tab: VIEW_TABS.includes(tabParam as ViewTab) ? (tabParam as ViewTab) : '20',
     mode: MODES.includes(modeParam as SelectionMode) ? (modeParam as SelectionMode) : 'balanced',
     metric: METRICS.includes(metricParam as CompareMetric)
       ? (metricParam as CompareMetric)
@@ -175,7 +165,7 @@ export default function App() {
 
 function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
   const [initialState] = useState(readUrlState);
-  const [lang, setLang] = useState<Lang>(getInitialLang);
+  const [lang, setLang] = useState<Lang>(getStoredLang);
   const [data, setData] = useState<PlansLatest>(initialPlans);
   const [fetchError, setFetchError] = useState(false);
   const [tab, setTab] = useState<ViewTab>(initialState.tab);
@@ -396,7 +386,7 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
             billing={billing}
             t={t}
             updatedAt={data.updatedAt}
-            locale={lang === 'ko' ? 'ko-KR' : 'en-US'}
+            locale={toLocale(lang)}
           />
         </Suspense>
 
@@ -431,7 +421,7 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
 }
 
 function DataFallback() {
-  const t = TRANSLATIONS[getInitialLang()];
+  const t = TRANSLATIONS[getStoredLang()];
   return (
     <div
       role="alert"

@@ -3,8 +3,8 @@ import {
   buildFreshnessRows,
   buildGapRows,
   freshnessToCsv,
-  resolveFreshness,
 } from '../lib/reports.ts';
+import { resolveFreshness } from '../../src/lib/freshness.ts';
 import type { PlanModelEntry, PlansLatest } from '../../src/lib/types.ts';
 
 function model(overrides: Partial<PlanModelEntry> = {}): PlanModelEntry {

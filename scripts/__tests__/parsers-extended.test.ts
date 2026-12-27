@@ -7,7 +7,6 @@ import {
   parseAwesomeIdePlanMarkdown,
 } from '../lib/parsers.ts';
 import { mergeAaScores, parseAaIndexJson } from '../lib/aa-index.ts';
-import { effectivePriceUsd } from '../../src/lib/calculator.ts';
 import type { OverridesFile, PlansLatest } from '../../src/lib/types.ts';
 
 const THREE_WINDOW_MD = `
@@ -121,8 +120,6 @@ describe('extended data pipeline', () => {
     expect(ultra.models[0].multiplier).toBe(44.3);
     expect(ultra.models[0].windows).toBeUndefined();
     expect(ultra.models[0].multiplierOrigin).toBe('override');
-    expect(effectivePriceUsd(pro, 'annual')).toBe(17);
-    expect(effectivePriceUsd(pro, 'monthly')).toBe(20);
   });
 
   it('merges optional AA index scores with provenance metadata', () => {

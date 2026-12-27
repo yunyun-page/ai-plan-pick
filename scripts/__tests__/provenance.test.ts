@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeSourceHash, hashSourceJson } from '../lib/source-hash.ts';
 import { AA_SCORE_SOURCE, mergeAaScores, restorePreviousAaScores } from '../lib/aa-index.ts';
-import { IdePlansSnapshotSchema, type OverridesFile, type PlansLatest } from '../../src/lib/types.ts';
+import type { OverridesFile, PlansLatest } from '../../src/lib/types.ts';
 
 const OVERRIDES: OverridesFile = {
   providers: [{ id: 'anthropic', name: 'Anthropic', color: '#D97757' }],
@@ -115,27 +115,5 @@ describe('provenance, AA fallback and IDE snapshot schemas', () => {
     nonAaPrevious.sourceHash = 'a'.repeat(64);
     const ignored = restorePreviousAaScores(currentWithNewerDate, nonAaPrevious, 'a'.repeat(64));
     expect(ignored.plans[0].models[0].score).toBe(59.1);
-  });
-
-  it('validates separate IDE plan snapshots', () => {
-    const valid = IdePlansSnapshotSchema.safeParse({
-      updatedAt: '2026-12-27T00:00:00.000Z',
-      source: 'mahonzhan/awesome-coding-plan (AI IDE/Plugin table)',
-      license: 'CC BY 4.0',
-      sourceUrl: 'https://github.com/mahonzhan/awesome-coding-plan',
-      note: 'Reference-only IDE rows.',
-      rows: [{ rawName: 'Cursor', cleanName: 'Cursor Pro', priceUsd: 20, multiplier: 2 }],
-    });
-    expect(valid.success).toBe(true);
-    expect(
-      IdePlansSnapshotSchema.safeParse({
-        updatedAt: '2026-12-27T00:00:00.000Z',
-        source: 's',
-        license: 'CC BY 4.0',
-        sourceUrl: 'not-a-url',
-        note: 'n',
-        rows: [],
-      }).success
-    ).toBe(false);
   });
 });

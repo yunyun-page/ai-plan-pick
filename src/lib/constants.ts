@@ -1,3 +1,7 @@
+import type { ViewTab } from './types.ts';
+
+export const VIEW_TABS: ViewTab[] = ['20', '100', '200', 'best-tier'];
+
 export const DEFAULT_CUTLINE_RATIO = 0.9;
 export const CUTLINE_MIN_PERCENT = 75;
 export const CUTLINE_MAX_PERCENT = 98;

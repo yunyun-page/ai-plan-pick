@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateMonthlyTasks,
   calculateTaskCost,
-  classifyTierBucket,
   computeComparisonRows,
   filterPareto,
   formatMonthlyTasks,
   selectBestModel,
   type EvaluatedModel,
 } from '../calculator.ts';
+import { classifyTierBucket } from '../tiers.ts';
 import type { PlanEntry } from '../types.ts';
 
 function makeModel(overrides: Partial<EvaluatedModel> = {}): EvaluatedModel {

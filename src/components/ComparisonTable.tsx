@@ -1,9 +1,8 @@
-import { Fragment, useRef, useState } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { Fragment, useState } from 'react';
 import { ChevronDown, Trophy } from 'lucide-react';
 import { formatMonthlyTasks, type ComparisonRow, type EvaluatedModel } from '../lib/calculator.ts';
 import { isStaleFreshness, resolveFreshness } from '../lib/freshness.ts';
-import type { Translations } from '../lib/i18n.ts';
+import { toLocale, type Translations } from '../lib/i18n.ts';
 import type { CompareMetric, Lang, SelectionMode, ViewTab } from '../lib/types.ts';
 
 interface ComparisonTableProps {
@@ -36,7 +35,7 @@ export function ComparisonTable({
   t,
   updatedAt,
 }: ComparisonTableProps) {
-  const locale = lang === 'ko' ? 'ko-KR' : 'en-US';
+  const locale = toLocale(lang);
   const parsedNow = updatedAt ? Date.parse(updatedAt) : Number.NaN;
   const referenceNowMs = Number.isFinite(parsedNow) ? parsedNow : Date.now();
   const [expandedPlanIds, setExpandedPlanIds] = useState<Record<string, boolean>>({});
@@ -358,7 +357,6 @@ interface ParetoModelListProps {
   locale: string;
 }
 
-/** Virtualize large Pareto frontiers (>12 models) while keeping small lists in normal flow. */
 function ParetoModelList({
   models,
   selectedId,
@@ -367,118 +365,74 @@ function ParetoModelList({
   t,
   locale,
 }: ParetoModelListProps) {
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const virtualize = models.length > 12;
-  const virtualizer = useVirtualizer({
-    count: virtualize ? models.length : 0,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 44,
-    overscan: 3,
-  });
-
-  const renderModel = (m: EvaluatedModel) => {
-    const selected = m.id === selectedId;
-    const isBelowCutline =
-      mode === 'balanced' && cutlineScore > 0 && m.score < cutlineScore;
-    const effectiveCost = m.multiplier > 0 ? m.taskCost / m.multiplier : m.taskCost;
-    const strongText =
-      isBelowCutline && !selected
-        ? 'text-[var(--text-muted)]'
-        : 'text-[var(--text-primary)]';
-    return (
-      <div
-        className={`pareto-model-row flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
-          selected
-            ? 'border-[var(--accent-winner)] bg-[var(--accent-winner-bg)]'
-            : isBelowCutline
-              ? 'border-[var(--border-subtle)] bg-[var(--bg-whisper-low)]'
-              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-        }`}
-      >
-        <div className="flex items-center gap-2">
-          <span
-            className={`font-semibold ${
-              isBelowCutline && !selected
-                ? 'text-[var(--text-muted)]'
-                : 'text-[var(--text-primary)]'
+  return (
+    <div className="pareto-list grid gap-1.5">
+      {models.map((m) => {
+        const selected = m.id === selectedId;
+        const isBelowCutline =
+          mode === 'balanced' && cutlineScore > 0 && m.score < cutlineScore;
+        const effectiveCost = m.multiplier > 0 ? m.taskCost / m.multiplier : m.taskCost;
+        const strongText =
+          isBelowCutline && !selected
+            ? 'text-[var(--text-muted)]'
+            : 'text-[var(--text-primary)]';
+        return (
+          <div
+            key={m.id}
+            className={`pareto-model-row flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
+              selected
+                ? 'border-[var(--accent-winner)] bg-[var(--accent-winner-bg)]'
+                : isBelowCutline
+                  ? 'border-[var(--border-subtle)] bg-[var(--bg-whisper-low)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
             }`}
           >
-            {m.displayName}
-          </span>
-          {selected && (
-            <span
-              className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
-              style={{
-                backgroundColor: 'var(--accent-winner)',
-                color: 'var(--accent-winner-on)',
-              }}
-            >
-              {t.selectedBadge}
-            </span>
-          )}
-          {isBelowCutline && !selected && (
-            <span
-              className="rounded px-1.5 py-0.5 text-[10px] font-medium"
-              style={{
-                backgroundColor: 'var(--warn-bg)',
-                color: 'var(--warn-text)',
-              }}
-            >
-              {t.belowCutline}
-            </span>
-          )}
-        </div>
-        <div className="pareto-metrics tabular-nums flex flex-wrap items-center gap-4 text-[var(--text-muted)]">
-          <span className="pareto-metric">
-            <span className="pareto-metric-label">{t.colScore}: </span>
-            <strong className={strongText}>{m.score.toFixed(1)}</strong>
-          </span>
-          <span className="pareto-metric pareto-mult">
-            <strong className={strongText}>×{m.multiplier.toFixed(1)}</strong>
-          </span>
-          <span className="pareto-metric pareto-cost">
-            <span className="pareto-metric-label">{t.costPerTask}: </span>
-            <strong className={strongText}>{formatCostPerTask(effectiveCost)}</strong>
-          </span>
-          <span className="pareto-metric pareto-tasks">
-            <strong className={strongText}>
-              {t.approxTasks(formatMonthlyTasks(m.monthlyTasks).toLocaleString(locale))}
-            </strong>
-          </span>
-        </div>
-      </div>
-    );
-  };
-
-  if (!virtualize) {
-    return <div className="pareto-list grid gap-1.5">{models.map(renderModel)}</div>;
-  }
-
-  return (
-    <div
-      ref={scrollRef}
-      className="pareto-list overflow-y-auto"
-      style={{ maxHeight: 380 }}
-      role="list"
-    >
-      <div style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
-        {virtualizer.getVirtualItems().map((item) => (
-          <div
-            key={models[item.index].id}
-            role="listitem"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              transform: `translateY(${item.start}px)`,
-              paddingBottom: 6,
-            }}
-          >
-            {renderModel(models[item.index])}
+            <div className="flex items-center gap-2">
+              <span className={`font-semibold ${strongText}`}>{m.displayName}</span>
+              {selected && (
+                <span
+                  className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                  style={{
+                    backgroundColor: 'var(--accent-winner)',
+                    color: 'var(--accent-winner-on)',
+                  }}
+                >
+                  {t.selectedBadge}
+                </span>
+              )}
+              {isBelowCutline && !selected && (
+                <span
+                  className="rounded px-1.5 py-0.5 text-[10px] font-medium"
+                  style={{
+                    backgroundColor: 'var(--warn-bg)',
+                    color: 'var(--warn-text)',
+                  }}
+                >
+                  {t.belowCutline}
+                </span>
+              )}
+            </div>
+            <div className="pareto-metrics tabular-nums flex flex-wrap items-center gap-4 text-[var(--text-muted)]">
+              <span className="pareto-metric">
+                <span className="pareto-metric-label">{t.colScore}: </span>
+                <strong className={strongText}>{m.score.toFixed(1)}</strong>
+              </span>
+              <span className="pareto-metric pareto-mult">
+                <strong className={strongText}>×{m.multiplier.toFixed(1)}</strong>
+              </span>
+              <span className="pareto-metric pareto-cost">
+                <span className="pareto-metric-label">{t.costPerTask}: </span>
+                <strong className={strongText}>{formatCostPerTask(effectiveCost)}</strong>
+              </span>
+              <span className="pareto-metric pareto-tasks">
+                <strong className={strongText}>
+                  {t.approxTasks(formatMonthlyTasks(m.monthlyTasks).toLocaleString(locale))}
+                </strong>
+              </span>
+            </div>
           </div>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
