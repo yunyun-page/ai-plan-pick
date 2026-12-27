@@ -60,17 +60,11 @@ export function DecisionTools({
   }, [plans, mode, metric, task, cutlineRatio, billing]);
 
   return (
-    <details className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
-      <summary className="cursor-pointer text-[18px] font-bold text-[var(--text-primary)]">
-        {t.decisionToolsTitle}
-      </summary>
-      <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t.decisionToolsHint}</p>
-      <div className="mt-4 grid gap-5 lg:grid-cols-3">
-        <QuickFinder rows={allTierRows} metric={metric} billing={billing} t={t} locale={locale} />
-        <KeepCancel plans={plans} billing={billing} t={t} updatedAt={updatedAt} />
-        <BreakEven rows={rows} task={task} billing={billing} t={t} locale={locale} />
-      </div>
-    </details>
+    <div className="mt-4 grid gap-5 lg:grid-cols-3">
+      <QuickFinder rows={allTierRows} metric={metric} billing={billing} t={t} locale={locale} />
+      <KeepCancel plans={plans} billing={billing} t={t} updatedAt={updatedAt} />
+      <BreakEven rows={rows} task={task} billing={billing} t={t} locale={locale} />
+    </div>
   );
 }
 

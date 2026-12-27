@@ -175,6 +175,7 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
   const [billing, setBilling] = useState<BillingPeriod>(initialState.billing);
   const [activePresetId, setActivePresetId] = useState<string>(initialState.presetId);
   const [task, setTask] = useState<TaskConfig>(initialState.task);
+  const [decisionToolsOpen, setDecisionToolsOpen] = useState(false);
   const viewKey = [tab, mode, metric, billing, activePresetId].join('|');
   const initialUrlSync = useRef(true);
   const previousViewKey = useRef(viewKey);
@@ -187,6 +188,14 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
       localStorage.setItem('aiplanpick-lang', lang);
     } catch {
       // ignore storage errors
+    }
+    if (lang === 'ko' && !document.getElementById('pretendard-font')) {
+      const link = document.createElement('link');
+      link.id = 'pretendard-font';
+      link.rel = 'stylesheet';
+      link.href =
+        'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+      document.head.appendChild(link);
     }
   }, [lang]);
 
@@ -375,20 +384,32 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
         {/* Ad Slot 1: Below main comparison table, never above */}
         <AdSlot slotId="below-table" />
 
-        <Suspense fallback={null}>
-          <LazyDecisionTools
-            rows={rows}
-            plans={data.plans}
-            task={task}
-            mode={mode}
-            metric={metric}
-            cutlineRatio={cutlineRatio}
-            billing={billing}
-            t={t}
-            updatedAt={data.updatedAt}
-            locale={toLocale(lang)}
-          />
-        </Suspense>
+        <details
+          open={decisionToolsOpen}
+          onToggle={(e) => setDecisionToolsOpen(e.currentTarget.open)}
+          className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+        >
+          <summary className="cursor-pointer text-[18px] font-bold text-[var(--text-primary)]">
+            {t.decisionToolsTitle}
+          </summary>
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t.decisionToolsHint}</p>
+          {decisionToolsOpen && (
+            <Suspense fallback={null}>
+              <LazyDecisionTools
+                rows={rows}
+                plans={data.plans}
+                task={task}
+                mode={mode}
+                metric={metric}
+                cutlineRatio={cutlineRatio}
+                billing={billing}
+                t={t}
+                updatedAt={data.updatedAt}
+                locale={toLocale(lang)}
+              />
+            </Suspense>
+          )}
+        </details>
 
         <Suspense
           fallback={
