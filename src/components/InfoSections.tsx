@@ -1,6 +1,6 @@
 import { CheckCircle2, AlertTriangle, ExternalLink } from 'lucide-react';
 import type { DataHealth, Lang, PlansLatest, SourceEntry, TaskConfig, TaskPreset } from '../lib/types.ts';
-import type { Translations } from '../lib/i18n.ts';
+import { toLocale, type Translations } from '../lib/i18n.ts';
 
 interface InfoSectionsProps {
   lang: Lang;
@@ -25,9 +25,9 @@ export function InfoSections({
   measuredBasis,
   fetchError,
 }: InfoSectionsProps) {
-  const locale = lang === 'ko' ? 'ko-KR' : 'en-US';
+  const locale = toLocale(lang);
   const updatedDate = updatedAt.slice(0, 10);
-  const staleCount = dataHealth.staleMultiplierCount ?? 0;
+  const staleCount = dataHealth.staleMultiplierCount;
   const healthOk =
     !fetchError &&
     dataHealth.pricesStatus === 'ok' &&
@@ -135,9 +135,12 @@ monthlyTasks = (planPrice × multiplier) / taskCost`}
           <p className="text-[13px] leading-5 text-[var(--text-muted)]">{t.methodologyTierNote}</p>
           {measuredBasis && (
             <p className="text-[13px] leading-5 text-[var(--text-muted)]">
-              {lang === 'ko'
-                ? `실측 보정 근거: ${measuredBasis.source} (${measuredBasis.observedAt}, 캐시 읽률 ${Math.round(measuredBasis.cacheReadShare * 100)}%, ${measuredBasis.window} 기준). 마케팅 티어 배수 대신 실측 주간 배율을 사용합니다.`
-                : `Measured basis: ${measuredBasis.source} (${measuredBasis.observedAt}, ${Math.round(measuredBasis.cacheReadShare * 100)}% cache reads, ${measuredBasis.window} window). Measured weekly multiples replace marketing tier ratios.`}
+              {t.measuredBasisNote(
+                measuredBasis.source,
+                measuredBasis.observedAt,
+                Math.round(measuredBasis.cacheReadShare * 100),
+                measuredBasis.window
+              )}
             </p>
           )}
         </div>

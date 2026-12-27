@@ -27,11 +27,15 @@ describe('App integration', () => {
     vi.unstubAllGlobals();
   });
 
-  it('surfaces a visible banner when latest data refresh fails', async () => {
+  it('surfaces a visible banner when latest data refresh fails and keeps ad slots hidden', async () => {
     render(<App />);
     await waitFor(() => {
       expect(screen.getByRole('status').textContent).toContain(TRANSLATIONS.en.fetchErrorBanner);
     });
+    const slot = document.querySelector('[data-ad-slot="below-table"]');
+    expect(slot).not.toBeNull();
+    expect(slot?.hasAttribute('hidden')).toBe(true);
+    expect(slot?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('uses preset defaults on a clean URL without adding a history entry', async () => {

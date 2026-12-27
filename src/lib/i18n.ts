@@ -1,5 +1,17 @@
 import type { Lang, MultiplierOrigin, ViewTab } from './types.ts';
 
+export function getStoredLang(): Lang {
+  try {
+    return localStorage.getItem('aiplanpick-lang') === 'ko' ? 'ko' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+export function toLocale(lang: Lang): string {
+  return lang === 'ko' ? 'ko-KR' : 'en-US';
+}
+
 export interface Translations {
   tagline: string;
   skipToTable: string;
@@ -76,6 +88,10 @@ export interface Translations {
   approxTasks: (n: string) => string;
   perDollarSub: (n: string) => string;
   perMonth: string;
+  perYearMonth: string;
+  measuredBasisNote: (source: string, observedAt: string, cachePct: number, window: string) => string;
+  breakEvenVsApi: (planLabel: string, apiCost: string) => string;
+  breakEvenTokensCount: (kTokens: string) => string;
   emptyState: string;
   dataErrorTitle: string;
   dataErrorBody: string;
@@ -193,6 +209,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     approxTasks: (n) => `~${n} tasks`,
     perDollarSub: (n) => `${n} tasks / $1`,
     perMonth: '/mo',
+    perYearMonth: '/yr-mo',
+    measuredBasisNote: (source, observedAt, cachePct, window) =>
+      `Measured basis: ${source} (${observedAt}, ${cachePct}% cache reads, ${window} window). Measured weekly multiples replace marketing tier ratios.`,
+    breakEvenVsApi: (planLabel, apiCost) => `${planLabel} vs API ≈ $${apiCost}`,
+    breakEvenTokensCount: (kTokens) => `${kTokens}k tokens`,
     emptyState: 'No plans match the selected tier.',
     dataErrorTitle: 'Data could not be loaded',
     dataErrorBody:
@@ -331,6 +352,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     approxTasks: (n) => `약 ${n}회`,
     perDollarSub: (n) => `$1당 약 ${n}회`,
     perMonth: '/월',
+    perYearMonth: '/월(연)',
+    measuredBasisNote: (source, observedAt, cachePct, window) =>
+      `실측 보정 근거: ${source} (${observedAt}, 캐시 적중률 ${cachePct}%, ${window} 기준). 마케팅 티어 배수 대신 실측 주간 배율을 사용합니다.`,
+    breakEvenVsApi: (planLabel, apiCost) => `${planLabel} vs API 약 $${apiCost}`,
+    breakEvenTokensCount: (kTokens) => `${kTokens}k 토큰`,
     emptyState: '선택한 예산대에 해당하는 요금제가 없습니다.',
     dataErrorTitle: '데이터를 불러오지 못했습니다',
     dataErrorBody:

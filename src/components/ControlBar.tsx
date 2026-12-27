@@ -6,6 +6,7 @@ import {
   CUTLINE_MIN_PERCENT,
   INPUT_TOKENS_RANGE,
   OUTPUT_TOKENS_RANGE,
+  VIEW_TABS,
 } from '../lib/constants.ts';
 import type {
   BillingPeriod,
@@ -16,7 +17,7 @@ import type {
   TaskPreset,
   ViewTab,
 } from '../lib/types.ts';
-import type { Translations } from '../lib/i18n.ts';
+import { toLocale, type Translations } from '../lib/i18n.ts';
 
 interface ControlBarProps {
   lang: Lang;
@@ -42,8 +43,6 @@ interface ControlBarProps {
   onResetCustom: () => void;
 }
 
-const TABS: ViewTab[] = ['20', '100', '200', 'best-tier'];
-
 export function ControlBar({
   lang,
   t,
@@ -67,20 +66,20 @@ export function ControlBar({
   isCustomized,
   onResetCustom,
 }: ControlBarProps) {
-  const locale = lang === 'ko' ? 'ko-KR' : 'en-US';
+  const locale = toLocale(lang);
   const [slidersOpen, setSlidersOpen] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     let nextIdx = idx;
-    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TABS.length;
-    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % VIEW_TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + VIEW_TABS.length) % VIEW_TABS.length;
     else if (e.key === 'Home') nextIdx = 0;
-    else if (e.key === 'End') nextIdx = TABS.length - 1;
+    else if (e.key === 'End') nextIdx = VIEW_TABS.length - 1;
     else return;
 
     e.preventDefault();
-    onTabChange(TABS[nextIdx]);
+    onTabChange(VIEW_TABS[nextIdx]);
     tabRefs.current[nextIdx]?.focus();
   };
 
@@ -89,7 +88,7 @@ export function ControlBar({
       {/* Row 1: Budget Tabs + Metric & Mode Toggles */}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div role="tablist" aria-label={t.budgetLabel} className="budget-tablist">
-          {TABS.map((tabKey, idx) => {
+          {VIEW_TABS.map((tabKey, idx) => {
             const selected = tab === tabKey;
             return (
               <button
