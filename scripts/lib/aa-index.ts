@@ -1,10 +1,9 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import type { PlansLatest } from '../../src/lib/types.ts';
 
 export interface AaScoreEntry {
   modelId: string;
   score: number;
-  effort: string;
   version: string;
   verifiedAt: string;
 }
@@ -43,7 +42,6 @@ export function parseAaIndexJson(raw: unknown): AaScoreEntry[] {
     entries.push({
       modelId,
       score,
-      effort: typeof rec.effort === 'string' ? rec.effort : 'max',
       version: APPROVED_AA_VERSION,
       verifiedAt,
     });

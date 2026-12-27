@@ -135,7 +135,7 @@ describe('extended data pipeline', () => {
     const scores = parseAaIndexJson({
       version: 'v5.1.1',
       updatedAt: '2026-12-26',
-      models: [{ id: 'claude-opus-5-5', score: 65, effort: 'max' }],
+      models: [{ id: 'claude-opus-5-5', score: 65 }],
     });
     const merged: PlansLatest = mergeAaScores(base, scores);
     expect(merged.plans[0].models[0].score).toBe(65);

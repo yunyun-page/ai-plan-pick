@@ -1,13 +1,16 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import {
   IdePlansSnapshotSchema,
   OverridesFileSchema,
   PlansLatestSchema,
   PricesSnapshotSchema,
   TaskPresetsFileSchema,
+  type IdePlansSnapshot,
   type PlansLatest,
+  type PricesSnapshot,
 } from '../src/lib/types.ts';
 import {
   extractGenaiPrices,
@@ -21,6 +24,7 @@ import {
 import { AA_SCORE_SOURCE, mergeAaScores, parseAaIndexJson, restorePreviousAaScores } from './lib/aa-index.ts';
 import { buildFreshnessRows, buildGapRows, freshnessToCsv } from './lib/reports.ts';
 import { computeSourceHash } from './lib/source-hash.ts';
+import { hasMaterialDataChange } from './lib/diff.ts';
 import { STALE_GAP_THRESHOLD_DAYS } from '../src/lib/freshness.ts';
 
 const LITELLM_URL =
@@ -43,6 +47,15 @@ async function loadJsonFile<T>(filePath: string): Promise<T | null> {
   }
 }
 
+async function fileExists(filePath: string): Promise<boolean> {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function isHttpsUrl(value: string): boolean {
   try {
     return new URL(value).protocol === 'https:';
@@ -56,6 +69,9 @@ async function main() {
   const publicDataDir = path.join(ROOT_DIR, 'public', 'data');
   const pricesOutPath = path.join(publicDataDir, 'prices.json');
   const plansOutPath = path.join(publicDataDir, 'plans-latest.json');
+  const ideOutPath = path.join(publicDataDir, 'ide-plans.json');
+  const freshnessOutPath = path.join(publicDataDir, 'data-freshness.csv');
+  const gapsOutPath = path.join(publicDataDir, 'data-gaps.csv');
   // Bundled offline snapshot lives under src/ so Vite can import it without warnings.
   const snapshotOutPath = path.join(ROOT_DIR, 'src', 'data', 'plans-snapshot.json');
 
@@ -77,7 +93,18 @@ async function main() {
   const sourceHash = await computeSourceHash(overrides, parsedPresets.data);
 
   let previousPlans: PlansLatest | null = null;
-  const rawPrev = await loadJsonFile<unknown>(plansOutPath);
+  let previousSnapshot: PlansLatest | null = null;
+  let previousPrices: PricesSnapshot | null = null;
+  let previousIdePlans: IdePlansSnapshot | null = null;
+  const [rawPrev, rawSnapshot, rawPrevPrices, rawPrevIde, hasFreshness, hasGaps] =
+    await Promise.all([
+      loadJsonFile<unknown>(plansOutPath),
+      loadJsonFile<unknown>(snapshotOutPath),
+      loadJsonFile<unknown>(pricesOutPath),
+      loadJsonFile<unknown>(ideOutPath),
+      fileExists(freshnessOutPath),
+      fileExists(gapsOutPath),
+    ]);
   if (rawPrev) {
     const parsedPrev = PlansLatestSchema.safeParse(rawPrev);
     if (parsedPrev.success) {
@@ -86,6 +113,23 @@ async function main() {
       console.warn('[fetch-data] Existing plans-latest.json failed schema validation; ignoring.');
     }
   }
+  if (rawSnapshot) {
+    const parsedSnapshot = PlansLatestSchema.safeParse(rawSnapshot);
+    if (parsedSnapshot.success) previousSnapshot = parsedSnapshot.data;
+  }
+  if (rawPrevPrices) {
+    const parsedPrices = PricesSnapshotSchema.safeParse(rawPrevPrices);
+    if (parsedPrices.success) previousPrices = parsedPrices.data;
+  }
+  if (rawPrevIde) {
+    const parsedIde = IdePlansSnapshotSchema.safeParse(rawPrevIde);
+    if (parsedIde.success) previousIdePlans = parsedIde.data;
+  }
+  const snapshotMatchesLatest =
+    previousPlans !== null &&
+    previousSnapshot !== null &&
+    isDeepStrictEqual(previousPlans, previousSnapshot);
+  const reportsExist = hasFreshness && hasGaps;
 
   const requiredPriceKeys = Array.from(
     new Set(overrides.plans.flatMap((p) => p.models.map((m) => m.priceKey)))
@@ -251,6 +295,24 @@ async function main() {
     note: 'Reference-only IDE/Plugin subscription rows; excluded from main task-capacity rows because quota units differ.',
     rows: ideRows,
   });
+  if (
+    !hasMaterialDataChange({
+      previousPlans,
+      nextPlans: finalPlans,
+      previousPrices,
+      nextPrices: pricesSnapshot,
+      previousIdePlans,
+      nextIdePlans: ideSnapshot,
+      snapshotMatchesLatest,
+      reportsExist,
+    })
+  ) {
+    console.log(
+      `[fetch-data] No material data changes detected; keeping existing artifacts (source ${sourceHash.slice(0, 12)}).`
+    );
+    return;
+  }
+
   const freshnessCsv = freshnessToCsv(freshnessRows);
   const gapCsv =
     buildGapRows(finalPlans, {
@@ -266,9 +328,9 @@ async function main() {
   await writeFile(pricesOutPath, JSON.stringify(pricesSnapshot, null, 2) + '\n', 'utf-8');
   await writeFile(plansOutPath, plansJson, 'utf-8');
   await writeFile(snapshotOutPath, plansJson, 'utf-8');
-  await writeFile(path.join(publicDataDir, 'ide-plans.json'), JSON.stringify(ideSnapshot, null, 2) + '\n', 'utf-8');
-  await writeFile(path.join(publicDataDir, 'data-freshness.csv'), freshnessCsv, 'utf-8');
-  await writeFile(path.join(publicDataDir, 'data-gaps.csv'), gapCsv, 'utf-8');
+  await writeFile(ideOutPath, JSON.stringify(ideSnapshot, null, 2) + '\n', 'utf-8');
+  await writeFile(freshnessOutPath, freshnessCsv, 'utf-8');
+  await writeFile(gapsOutPath, gapCsv, 'utf-8');
 
   console.log(
     `[fetch-data] Done. pricesStatus=${finalPlans.dataHealth.pricesStatus}, multipliersStatus=${finalPlans.dataHealth.multipliersStatus}, fallbackUsedCount=${finalPlans.dataHealth.fallbackUsedCount}, staleMultiplierCount=${finalPlans.dataHealth.staleMultiplierCount}, plans=${finalPlans.plans.length}`
