@@ -51,6 +51,7 @@ export function ComparisonTable({
         role="tabpanel"
         aria-labelledby={`tab-${activeTab}`}
         tabIndex={-1}
+        className="comparison-container"
       >
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
           {t.emptyState}
@@ -65,6 +66,7 @@ export function ComparisonTable({
       role="tabpanel"
       aria-labelledby={`tab-${activeTab}`}
       tabIndex={-1}
+      className="comparison-container"
     >
       <div
         tabIndex={0}
@@ -107,7 +109,10 @@ export function ComparisonTable({
                           <span
                             className="provider-dot h-2.5 w-2.5 shrink-0 rounded-full"
                             data-provider={row.providerId}
-                            style={{ backgroundColor: row.providerColor }}
+                            style={{
+                              backgroundColor:
+                                row.providerId === 'xai' ? 'var(--provider-xai)' : row.providerColor,
+                            }}
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
@@ -196,6 +201,7 @@ export function ComparisonTable({
                             type="button"
                             onClick={() => toggleExpand(row.planId)}
                             aria-expanded={isExpanded}
+                            aria-controls={isExpanded ? `pareto-models-${row.planId}` : undefined}
                             className="pareto-toggle inline-flex min-h-6 items-center gap-1 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
                           >
                             <ChevronDown
@@ -302,7 +308,10 @@ export function ComparisonTable({
                   </tr>
 
                   {isExpanded && hasMultiple && (
-                    <tr className="pareto-detail-row">
+                    <tr
+                      id={`pareto-models-${row.planId}`}
+                      className="pareto-detail-row"
+                    >
                       <td colSpan={5} className="pareto-detail-cell">
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                           <span className="font-bold uppercase tracking-wider">

@@ -31,6 +31,7 @@ export interface Translations {
   worstCaseButton: string;
   decisionToolsTitle: string;
   decisionToolsHint: string;
+  loadingContent: string;
   quickFinderTitle: string;
   quickFinderBudget: string;
   quickFinderMatch: string;
@@ -145,6 +146,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     worstCaseButton: '50% cache (worst case)',
     decisionToolsTitle: 'Decision tools',
     decisionToolsHint: 'Local, browser-only checks: quick pick, keep/cancel, subscription vs API break-even.',
+    loadingContent: 'Loading…',
     quickFinderTitle: 'Quick pick by budget',
     quickFinderBudget: 'Monthly budget',
     quickFinderMatch: 'Best fit',
@@ -288,6 +290,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     worstCaseButton: '캐시 50% (보수적)',
     decisionToolsTitle: '의사결정 도구',
     decisionToolsHint: '브라우저 로컬에서만 동작: 예산 추천, 유지/해지, 구독 vs API 손익분기.',
+    loadingContent: '불러오는 중…',
     quickFinderTitle: '예산별 빠른 추천',
     quickFinderBudget: '월 예산',
     quickFinderMatch: '추천 플랜',

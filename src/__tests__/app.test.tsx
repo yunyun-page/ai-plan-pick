@@ -30,7 +30,8 @@ describe('App integration', () => {
   it('surfaces a visible banner when latest data refresh fails and keeps ad slots hidden', async () => {
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toContain(TRANSLATIONS.en.fetchErrorBanner);
+      const banner = screen.getByText(TRANSLATIONS.en.fetchErrorBanner);
+      expect(banner.getAttribute('role')).toBe('status');
     });
     const slot = document.querySelector('[data-ad-slot="below-table"]');
     expect(slot).not.toBeNull();

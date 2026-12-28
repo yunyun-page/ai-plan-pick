@@ -216,7 +216,7 @@ export function ControlBar({
         <>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex min-w-0 flex-wrap items-center gap-2"
               role="group"
               aria-label={t.presetLabel}
             >
@@ -229,7 +229,7 @@ export function ControlBar({
                     onClick={() => onPresetSelect(preset)}
                     aria-pressed={active}
                     title={preset.description[lang]}
-                    className={`inline-flex min-h-10 items-center rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer sm:min-h-9 ${
+                    className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer sm:min-h-9 ${
                       active
                         ? 'border-[var(--accent-winner)] bg-[var(--accent-winner-bg)] text-[var(--text-primary)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -241,14 +241,14 @@ export function ControlBar({
               })}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               {isCustomized && (
                 <button
                   type="button"
                   onClick={onResetCustom}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer sm:min-h-9"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.resetPreset}
                 </button>
               )}
@@ -256,7 +256,8 @@ export function ControlBar({
                 type="button"
                 onClick={onWorstCase}
                 title={t.worstCaseButton}
-                className="inline-flex min-h-10 items-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer sm:min-h-9"
+                aria-label={t.worstCaseButton}
+                className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer sm:min-h-9"
               >
                 50%
               </button>
@@ -265,12 +266,13 @@ export function ControlBar({
                 onClick={() => setSlidersOpen((o) => !o)}
                 aria-expanded={slidersOpen}
                 aria-controls="custom-tokens-panel"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer sm:min-h-9"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer sm:min-h-9"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.customizeTokens}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${slidersOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
                 />
               </button>
             </div>
