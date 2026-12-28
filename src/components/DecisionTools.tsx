@@ -92,7 +92,7 @@ function QuickFinder({
   );
 
   return (
-    <section className="space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+    <section className="min-w-0 space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
       <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{t.quickFinderTitle}</h3>
       <label className="block space-y-1.5 text-[13px]">
         <span className="flex items-center justify-between">
@@ -114,7 +114,7 @@ function QuickFinder({
       </label>
       <div className="text-[13px]" aria-live="polite">
         {match ? (
-          <span className="font-semibold text-[var(--accent-winner-deep)]">
+          <span className="break-words font-semibold text-[var(--accent-winner-deep)]">
             {t.quickFinderMatch}: {match.planName} · ${match.priceUsd}
             {billing === 'annual' ? t.perYearMonth : t.perMonth} ·{' '}
             {metric === 'api-value'
@@ -164,14 +164,14 @@ function KeepCancel({
   };
 
   return (
-    <section className="space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+    <section className="min-w-0 space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
       <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{t.keepCancelTitle}</h3>
       <label className="block text-[13px]">
         <span className="text-[var(--text-muted)]">{t.keepCancelPlan}</span>
         <select
           value={planId}
           onChange={(e) => setPlanId(e.target.value)}
-          className="mt-1 min-h-10 w-full rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[var(--text-primary)]"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[var(--text-primary)]"
         >
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
@@ -186,12 +186,12 @@ function KeepCancel({
         { label: t.keepCancelSavedWork, value: savedWork, set: setSavedWork },
         { label: t.keepCancelCheaper, value: cheaper, set: setCheaper },
       ].map((item) => (
-        <label key={item.label} className="flex min-h-10 items-center gap-2 text-[13px]">
+        <label key={item.label} className="flex min-h-11 items-center gap-2 text-[13px]">
           <input
             type="checkbox"
             checked={item.value}
             onChange={(e) => item.set(e.target.checked)}
-            className="h-4 w-4 accent-[var(--accent-winner)]"
+            className="h-4 w-4 shrink-0 accent-[var(--accent-winner)]"
           />
           <span className="text-[var(--text-primary)]">{item.label}</span>
         </label>
@@ -222,7 +222,7 @@ function BreakEven({
   const cheaperIsSub = apiCostUsd >= subscriptionUsd;
 
   return (
-    <section className="space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+    <section className="min-w-0 space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
       <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{t.breakEvenTitle}</h3>
       <label className="block space-y-1.5 text-[13px]">
         <span className="flex items-center justify-between">

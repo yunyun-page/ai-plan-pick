@@ -57,7 +57,7 @@ export function InfoSections({
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <span className="tabular-nums">
             {t.summaryUpdated}: {updatedDate}
           </span>
@@ -169,13 +169,13 @@ monthlyTasks = (planPrice × multiplier) / taskCost`}
           {sources.map((src) => (
             <li
               key={src.name}
-              className="flex flex-wrap items-center justify-between gap-2 py-3"
+              className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3"
             >
               <a
                 href={src.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-semibold text-[var(--text-primary)] hover:underline"
+                className="source-link inline-flex min-h-6 min-w-0 max-w-full items-center gap-1.5 font-semibold text-[var(--text-primary)] hover:underline"
               >
                 <span className="min-w-0 break-all sm:break-normal">{src.name}</span>
                 <ExternalLink
@@ -189,7 +189,7 @@ monthlyTasks = (planPrice × multiplier) / taskCost`}
                     href={src.licenseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-[6px] px-2 py-0.5 font-semibold hover:underline"
+                    className="license-link inline-flex min-h-6 items-center rounded-[6px] px-2 py-0.5 font-semibold hover:underline"
                     style={{
                       backgroundColor: 'var(--badge-bg)',
                       color: 'var(--badge-text)',
@@ -231,7 +231,7 @@ monthlyTasks = (planPrice × multiplier) / taskCost`}
         <div className="divide-y divide-[var(--border-subtle)]">
           {t.faqs.map((item) => (
             <details key={item.q} className="group py-3.5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-[var(--text-primary)]">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-[var(--text-primary)]">
                 <span>{item.q}</span>
                 <span
                   className="text-lg font-normal text-[var(--text-muted)] transition-transform duration-200 group-open:rotate-45"

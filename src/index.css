@@ -38,6 +38,11 @@
   }
 }
 
+html {
+  /* Keep anchor and keyboard focus clear of the sticky header. */
+  scroll-padding-top: 5.5rem;
+}
+
 html,
 body {
   background-color: var(--bg-page);
@@ -74,14 +79,21 @@ h3 {
 }
 
 /* Pareto expand toggle keeps a 24px minimum target on every viewport (WCAG 2.5.8).
-   The stacked mobile layout raises it further (40px) via the container query below. */
+   The stacked mobile layout raises it further (44px) via the container query below. */
 .pareto-toggle {
+  min-height: 24px;
+}
+
+.source-link,
+.license-link {
   min-height: 24px;
 }
 
 /* Segmented pill controls (language, metric, selection mode) */
 .seg-group {
   display: inline-flex;
+  min-width: 0;
+  max-inline-size: 100%;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
@@ -90,6 +102,7 @@ h3 {
 }
 
 .seg-btn {
+  min-height: 24px;
   border-radius: 6px;
   padding: 6px 11px;
   font-size: 13px;
@@ -97,7 +110,7 @@ h3 {
   line-height: 18px;
   color: var(--text-muted);
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, transform 100ms ease;
+  transition: background-color 150ms ease, color 150ms ease, opacity 100ms ease;
   white-space: nowrap;
 }
 
@@ -106,7 +119,8 @@ h3 {
 }
 
 .seg-btn:active {
-  transform: translateY(-1px);
+  /* Feedback must not move the control or its surrounding layout. */
+  opacity: 0.72;
 }
 
 .seg-btn[aria-pressed='true'] {
@@ -117,6 +131,7 @@ h3 {
 
 /* Compact segmented buttons (header language toggle, per Stitch mock) */
 .seg-btn-sm {
+  min-height: 24px;
   padding: 4px 10px;
   font-size: 12px;
   line-height: 16px;
@@ -138,6 +153,7 @@ h3 {
 .budget-tab {
   position: relative;
   flex: none;
+  min-height: 24px;
   padding: 10px 16px;
   font-family: 'Outfit', 'Pretendard Variable', sans-serif;
   font-size: 15px;
@@ -168,10 +184,18 @@ h3 {
   background-color: var(--accent-winner);
 }
 
-/* Responsive comparison table using @container queries (Modern Web Guidance) */
-.table-wrapper {
+/* The outer tab panel is the query container so mobile rules can also style
+   .table-wrapper itself (a container cannot query itself). */
+.comparison-container {
   container-type: inline-size;
   max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* Responsive comparison table using @container queries (Modern Web Guidance) */
+.table-wrapper {
+  max-inline-size: 100%;
+  min-inline-size: 0;
   overflow-x: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -238,7 +262,7 @@ h3 {
   display: none;
 }
 
-/* Progress bar width transition respecting prefers-reduced-motion */
+/* Progress bar width transition; the global reduced-motion rule below covers it. */
 .capacity-bar-fill {
   height: 100%;
   border-radius: 9999px;
@@ -246,8 +270,15 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .capacity-bar-fill {
-    transition: none;
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
@@ -296,6 +327,9 @@ h3 {
   }
 
   .comparison-table tbody th {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     padding: 14px 16px 10px;
     border-bottom: 1px solid var(--border-subtle) !important;
   }
@@ -305,11 +339,21 @@ h3 {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     padding: 7px 16px;
+  }
+
+  .comparison-table tbody td > div {
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .comparison-table tbody td::before {
     content: attr(data-label);
+    max-inline-size: 45%;
+    overflow-wrap: anywhere;
     font-size: 12px;
     font-weight: 600;
     color: var(--text-muted);
@@ -351,6 +395,13 @@ h3 {
     min-width: 0;
   }
 
+  .bar-cell-inner,
+  .pareto-model-row > div {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .comparison-table tbody tr.is-winner .capacity-track {
     background-color: var(--bg-surface) !important;
   }
@@ -359,9 +410,9 @@ h3 {
     background-color: var(--bg-surface) !important;
   }
 
-  /* Pareto toggle (mobile mock): >=40px touch target, deep-green text */
+  /* Pareto toggle (mobile mock): >=44px touch target, deep-green text */
   .pareto-toggle {
-    min-height: 40px;
+    min-height: 44px;
     padding-inline: 6px;
     color: var(--accent-winner-deep);
   }
@@ -372,6 +423,7 @@ h3 {
 
   /* Pareto detail (mobile mock): compact inset panel, divide-y model rows */
   .comparison-table tbody tr.pareto-detail-row {
+    width: auto;
     margin: -4px 12px 12px;
     border: 1px solid var(--accent-winner-border);
     border-radius: 8px;
@@ -433,8 +485,25 @@ h3 {
 
 /* Mobile header + controls (Stitch mobile screen, <768px viewport) */
 @media (max-width: 767px) {
+  html {
+    scroll-padding-top: 9rem;
+  }
+
+  .seg-btn,
+  .seg-btn-sm,
+  .budget-tab,
+  .pareto-toggle,
+  .source-link,
+  .license-link {
+    min-height: 44px;
+  }
+
   .seg-btn-sm {
-    min-height: 40px;
+    min-width: 44px;
+  }
+
+  input[type='range'] {
+    min-height: 44px;
   }
 
   /* Metric/mode segmented groups stack full-width */
@@ -451,6 +520,9 @@ h3 {
 
   .control-segs .seg-btn {
     flex: 1 1 0%;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
   }
 
   /* Cutline strip (mobile mock): label/readout row, full-width slider below */
@@ -488,7 +560,46 @@ h3 {
   }
 }
 
-/* Native range slider accent */
+/* Native range slider accent and a keyboard/touch-friendly hit area. */
 input[type='range'] {
+  min-height: 24px;
   accent-color: var(--accent-winner);
+}
+
+/* Coarse pointers get the same comfortable targets as small screens. */
+@media (pointer: coarse) {
+  .seg-btn,
+  .seg-btn-sm,
+  .budget-tab,
+  .pareto-toggle,
+  .source-link,
+  .license-link {
+    min-height: 44px;
+  }
+
+  .seg-btn-sm {
+    min-width: 44px;
+  }
+
+  input[type='range'] {
+    min-height: 44px;
+  }
+}
+
+/* Touch refinements shared by narrow screens and coarse-pointer devices. */
+@media (max-width: 767px), (pointer: coarse) {
+  .seg-group,
+  .budget-tablist {
+    gap: 8px;
+  }
+
+  button,
+  select,
+  summary {
+    min-height: 44px;
+  }
+
+  button {
+    min-inline-size: 44px;
+  }
 }

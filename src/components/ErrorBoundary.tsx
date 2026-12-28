@@ -40,14 +40,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <div
         role="alert"
-        className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center"
+        className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center"
       >
         <h1 className="text-[22px] font-extrabold text-[var(--text-primary)]">{copy.title}</h1>
         <p className="max-w-[60ch] text-sm text-[var(--text-muted)]">{copy.body}</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="min-h-10 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-winner)]"
+          className="min-h-11 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-winner)]"
         >
           {copy.action}
         </button>

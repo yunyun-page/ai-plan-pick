@@ -321,17 +321,17 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
   const cutlineScore = rows[0]?.cutlineScore ?? 0;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <a
         href="#comparison-table"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[10px] focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--text-primary)] focus:shadow-md"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:min-h-11 focus:rounded-[10px] focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--text-primary)] focus:shadow-md"
       >
         {t.skipToTable}
       </a>
 
       <Header lang={lang} onLangChange={setLang} t={t} />
 
-      <main className="mx-auto w-full max-w-[72rem] flex-1 space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full min-w-0 max-w-[72rem] flex-1 space-y-6 px-4 py-6 sm:px-6">
         {fetchError && (
           <div
             role="status"
@@ -389,12 +389,14 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
           onToggle={(e) => setDecisionToolsOpen(e.currentTarget.open)}
           className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
         >
-          <summary className="cursor-pointer text-[18px] font-bold text-[var(--text-primary)]">
+          <summary className="min-h-11 cursor-pointer text-[18px] font-bold text-[var(--text-primary)]">
             {t.decisionToolsTitle}
           </summary>
           <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t.decisionToolsHint}</p>
           {decisionToolsOpen && (
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={<LoadingFallback label={t.loadingContent} className="mt-4 min-h-24" />}
+            >
               <LazyDecisionTools
                 rows={rows}
                 plans={data.plans}
@@ -411,14 +413,7 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
           )}
         </details>
 
-        <Suspense
-          fallback={
-            <div
-              aria-busy="true"
-              className="h-48 animate-pulse rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-            />
-          }
-        >
+        <Suspense fallback={<LoadingFallback label={t.loadingContent} className="min-h-48" />}>
           <LazyInfoSections
             lang={lang}
             t={t}
@@ -441,19 +436,32 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
   );
 }
 
+function LoadingFallback({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className={`rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-sm text-[var(--text-muted)] ${className}`}
+    >
+      {label}
+    </div>
+  );
+}
+
 function DataFallback() {
   const t = TRANSLATIONS[getStoredLang()];
   return (
     <div
       role="alert"
-      className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center"
+      className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center"
     >
       <h1 className="text-[22px] font-extrabold text-[var(--text-primary)]">{t.dataErrorTitle}</h1>
       <p className="max-w-[60ch] text-sm text-[var(--text-muted)]">{t.dataErrorBody}</p>
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="min-h-10 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-winner)]"
+        className="min-h-11 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-winner)]"
       >
         {t.reloadAction}
       </button>
