@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
 
 concurrency:
   group: update-ai-plan-data
@@ -19,12 +21,13 @@ jobs:
     timeout-minutes: 20
     outputs:
       changed: ${{ steps.commit_data.outputs.changed }}
-      commit_sha: ${{ steps.final_sha.outputs.commit_sha }}
+      pr_number: ${{ steps.open_pr.outputs.pr_number }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -54,58 +57,68 @@ jobs:
       - name: Build production bundle
         run: npx vite build
 
-      - name: Commit updated JSON if changed
+      - name: Push updated data to temporary branch
         id: commit_data
+        env:
+          BRANCH: chore/update-data
         run: |
-          if [ -n "$(git status --porcelain -- public/data/ src/data/)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/data/ src/data/
-            git commit -m "chore(data): update pricing & plan data"
-            git push
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
+          if git diff --quiet -- public/data/ src/data/ && [ -z "$(git ls-files --others --exclude-standard -- public/data/ src/data/)" ]; then
             echo "No data changes detected."
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags origin "$BRANCH" || true
+          git checkout -B "$BRANCH"
+          git add public/data/ src/data/
+          git commit -m "chore(data): update pricing & plan data"
+          git push --force-with-lease origin "$BRANCH"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Open or reuse PR and arm auto-merge
+        id: open_pr
+        if: steps.commit_data.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: chore/update-data
+          HEAD_SHA: ${{ steps.commit_data.outputs.head_sha }}
+        run: |
+          PR_NUMBER=$(gh pr list \
+            --repo "$REPO" \
+            --state open \
+            --base main \
+            --head "$BRANCH" \
+            --json number \
+            --jq '.[0].number // empty')
+
+          if [ -z "$PR_NUMBER" ]; then
+            PR_URL=$(gh pr create \
+              --repo "$REPO" \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore: update data" \
+              --body "Automated daily data update")
+            PR_NUMBER=$(gh pr view "$PR_URL" --repo "$REPO" --json number --jq '.number')
+            echo "Created PR #${PR_NUMBER}: ${PR_URL}"
+          else
+            echo "Reusing existing open PR #${PR_NUMBER}"
+          fi
+          echo "pr_number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+
+          # GITHUB_TOKEN으로 생성/푸시한 PR은 pull_request 트리거가 자동 실행되지 않을 수 있으므로
+          # verify 체크 존재 여부를 확인한 뒤 없으면 ci.yml을 해당 브랜치로 수동 디스패치한다.
+          sleep 10
+          VERIFY_COUNT=$(gh api "repos/${REPO}/commits/${HEAD_SHA}/check-runs" \
+            --jq '[.check_runs[] | select(.name == "verify")] | length')
+
+          if [ "$VERIFY_COUNT" -eq 0 ]; then
+            echo "No verify check found for ${HEAD_SHA}; dispatching ci.yml on ${BRANCH}."
+            gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
+          else
+            echo "verify check already present (${VERIFY_COUNT}) for ${HEAD_SHA}."
           fi
 
-      - name: Upload built dist
-        if: steps.commit_data.outputs.changed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: pages-dist
-          path: dist
-          retention-days: 1
-
-      - name: Record tested commit SHA
-        id: final_sha
-        run: echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-  deploy:
-    if: github.ref == 'refs/heads/main' && needs.update.outputs.changed == 'true'
-    needs: update
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: production
-    concurrency:
-      group: production-deploy
-      cancel-in-progress: false
-    permissions:
-      contents: read
-    steps:
-      - name: Download built dist
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: pages-dist
-          path: dist
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-
-      - name: Deploy to Cloudflare Pages
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4.176.0 pages deploy dist --project-name=aiplanpick --branch=main
+          gh pr merge "$PR_NUMBER" --repo "$REPO" --auto --squash --delete-branch
