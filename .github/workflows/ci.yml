@@ -10,11 +10,6 @@ on:
       - "AGENTS.md"
   pull_request:
     branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - ".stitch/**"
-      - "README.md"
-      - "AGENTS.md"
   workflow_dispatch:
 
 permissions:
@@ -31,17 +26,43 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect docs-only PR changes
+        id: changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          CHANGED="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          if [ -z "$CHANGED" ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          NON_DOCS="$(echo "$CHANGED" | grep -Ev '^(docs/|\.stitch/|README\.md$|AGENTS\.md$)' || true)"
+          if [ -z "$NON_DOCS" ]; then
+            echo "Docs-only PR detected; skipping install, tests, typecheck, and build."
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node.js
+        if: steps.changes.outputs.docs_only != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
 
       - name: Install dependencies
+        if: steps.changes.outputs.docs_only != 'true'
         run: npm ci
 
       - name: Validate data, run tests, and typecheck
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           npm run validate:data & p1=$!
           npm test & p2=$!
@@ -53,6 +74,7 @@ jobs:
           exit "$rc"
 
       - name: Build production bundle
+        if: steps.changes.outputs.docs_only != 'true'
         run: npx vite build
 
       - name: Upload built dist
