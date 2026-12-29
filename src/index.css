@@ -506,7 +506,7 @@ h3 {
     min-height: 44px;
   }
 
-  /* Metric/mode segmented groups stack full-width */
+  /* Metric/mode segmented groups stack full-width inside the mobile disclosure */
   .control-segs {
     flex-direction: column;
     align-items: stretch;
@@ -525,7 +525,11 @@ h3 {
     text-align: center;
   }
 
-  /* Cutline strip (mobile mock): label/readout row, full-width slider below */
+  .mode-control {
+    width: 100%;
+  }
+
+  /* Cutline strip (mobile): label/readout row, full-width slider, hint underneath */
   .cutline-strip {
     flex-direction: column;
     align-items: stretch;
@@ -556,7 +560,97 @@ h3 {
   }
 
   .cutline-hint {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+/* Narrow viewports: collapse metric/mode/billing behind a disclosure summary.
+   Desktop keeps the panel always open (summary hidden; open forced via matchMedia). */
+.view-options-disclosure {
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
+.view-options-summary {
+  display: none;
+  list-style: none;
+  cursor: pointer;
+}
+
+.view-options-summary::-webkit-details-marker {
+  display: none;
+}
+
+.view-options-summary-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.view-options-summary-values {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.view-options-chevron {
+  color: var(--text-muted);
+  transition: transform 150ms ease;
+}
+
+.view-options-disclosure[open] .view-options-chevron {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 767px) {
+  .view-options-disclosure {
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-surface);
+  }
+
+  .view-options-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .view-options-disclosure[open] > .view-options-summary {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .view-options-panel {
+    padding: 12px 14px 14px;
+  }
+}
+
+@media (min-width: 768px) {
+  .view-options-disclosure {
+    border: 0;
+    background: transparent;
+  }
+
+  .view-options-summary {
     display: none;
+  }
+
+  /* Keep controls reachable if open state races the matchMedia sync. */
+  .view-options-disclosure > .view-options-panel {
+    display: flex !important;
+  }
+
+  .mode-control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 

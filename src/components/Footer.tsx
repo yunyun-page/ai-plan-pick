@@ -67,7 +67,7 @@ export function Footer({ t, sources }: FooterProps) {
             </p>
           )}
         </div>
-        <p className="pt-1 text-[11px]">{t.footerDisclaimer}</p>
+        <p className="pt-1 text-xs">{t.footerDisclaimer}</p>
       </div>
     </footer>
   );

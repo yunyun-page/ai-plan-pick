@@ -60,7 +60,7 @@ export function DecisionTools({
   }, [plans, mode, metric, task, cutlineRatio, billing]);
 
   return (
-    <div className="mt-4 grid gap-5 lg:grid-cols-3">
+    <div className="mt-4 grid gap-0 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[10px] bg-[var(--bg-subtle)] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
       <QuickFinder rows={allTierRows} metric={metric} billing={billing} t={t} locale={locale} />
       <KeepCancel plans={plans} billing={billing} t={t} updatedAt={updatedAt} />
       <BreakEven rows={rows} task={task} billing={billing} t={t} locale={locale} />
@@ -92,7 +92,7 @@ function QuickFinder({
   );
 
   return (
-    <section className="min-w-0 space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+    <section className="min-w-0 space-y-2 p-4">
       <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{t.quickFinderTitle}</h3>
       <label className="block space-y-1.5 text-[13px]">
         <span className="flex items-center justify-between">
@@ -164,7 +164,7 @@ function KeepCancel({
   };
 
   return (
-    <section className="min-w-0 space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+    <section className="min-w-0 space-y-2 p-4">
       <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{t.keepCancelTitle}</h3>
       <label className="block text-[13px]">
         <span className="text-[var(--text-muted)]">{t.keepCancelPlan}</span>
@@ -199,7 +199,7 @@ function KeepCancel({
       <p className="text-[13px] font-bold text-[var(--accent-winner-deep)]" aria-live="polite">
         {t.keepCancelVerdict}: {verdictText[verdict]}
       </p>
-      <p className="text-[11px] text-[var(--text-muted)]">
+      <p className="text-xs text-[var(--text-muted)]">
         {t.keepCancelSource} {updatedAt.slice(0, 10)}
       </p>
     </section>
@@ -222,7 +222,7 @@ function BreakEven({
   const cheaperIsSub = apiCostUsd >= subscriptionUsd;
 
   return (
-    <section className="min-w-0 space-y-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+    <section className="min-w-0 space-y-2 p-4">
       <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{t.breakEvenTitle}</h3>
       <label className="block space-y-1.5 text-[13px]">
         <span className="flex items-center justify-between">
@@ -248,7 +248,7 @@ function BreakEven({
       <p className="text-[13px] font-bold text-[var(--accent-winner-deep)]" aria-live="polite">
         {cheaperIsSub ? t.breakEvenSubscription : t.breakEvenApi}
       </p>
-      <p className="text-[11px] text-[var(--text-muted)]">
+      <p className="text-xs text-[var(--text-muted)]">
         {billing === 'annual' ? t.billingAnnual : t.billingMonthly} ·{' '}
         {t.breakEvenTokensCount(Math.round(monthlyTokensM * 1000).toLocaleString(locale))}
       </p>

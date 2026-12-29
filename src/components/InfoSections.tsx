@@ -92,8 +92,8 @@ export function InfoSections({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="min-w-0 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+        <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[10px] bg-[var(--bg-subtle)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="min-w-0 p-4">
             <h3 className="text-[15px] font-bold text-[var(--text-primary)]">
               {t.methodologyFormulaTitle}
             </h3>
@@ -106,7 +106,7 @@ monthlyTasks = (planPrice × multiplier) / taskCost`}
             </pre>
           </div>
 
-          <div className="min-w-0 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+          <div className="min-w-0 p-4">
             <h3 className="text-[15px] font-bold text-[var(--text-primary)]">
               {t.methodologyParetoTitle}
             </h3>

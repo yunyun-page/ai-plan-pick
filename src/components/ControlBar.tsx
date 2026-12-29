@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import {
   CACHE_RATE_RANGE,
@@ -43,6 +43,8 @@ interface ControlBarProps {
   onResetCustom: () => void;
 }
 
+const DESKTOP_MQ = '(min-width: 768px)';
+
 export function ControlBar({
   lang,
   t,
@@ -68,7 +70,22 @@ export function ControlBar({
 }: ControlBarProps) {
   const locale = toLocale(lang);
   const [slidersOpen, setSlidersOpen] = useState(false);
+  const [viewOptionsOpen, setViewOptionsOpen] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+    return window.matchMedia(DESKTOP_MQ).matches;
+  });
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const sync = () => {
+      if (mq.matches) setViewOptionsOpen(true);
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     let nextIdx = idx;
@@ -82,6 +99,11 @@ export function ControlBar({
     onTabChange(VIEW_TABS[nextIdx]);
     tabRefs.current[nextIdx]?.focus();
   };
+
+  const metricSummary = metric === 'tasks' ? t.metricTasks : t.metricApiValue;
+  const modeSummary = mode === 'balanced' ? t.modeBalanced : t.modeSota;
+  const billingSummary = billing === 'monthly' ? t.billingMonthly : t.billingAnnual;
+  const modeHint = mode === 'balanced' ? t.modeBalancedHint : t.modeSotaHint;
 
   return (
     <section aria-label={t.budgetLabel} className="space-y-3.5">
@@ -112,69 +134,91 @@ export function ControlBar({
           })}
         </div>
 
-        <div className="control-segs flex flex-wrap items-center gap-2.5">
-          {/* Metric Toggle: Monthly Tasks vs API Value / $1 */}
-          <div className="seg-group" role="group" aria-label={t.metricLabel}>
-            <button
-              type="button"
-              onClick={() => onMetricChange('tasks')}
-              aria-pressed={metric === 'tasks'}
-              className="seg-btn"
-            >
-              {t.metricTasks}
-            </button>
-            <button
-              type="button"
-              onClick={() => onMetricChange('api-value')}
-              aria-pressed={metric === 'api-value'}
-              className="seg-btn"
-            >
-              {t.metricApiValue}
-            </button>
-          </div>
+        <details
+          className="view-options-disclosure"
+          open={viewOptionsOpen}
+          onToggle={(e) => setViewOptionsOpen(e.currentTarget.open)}
+        >
+          <summary className="view-options-summary">
+            <span className="view-options-summary-label">{t.viewOptionsLabel}</span>
+            <span className="view-options-summary-values">
+              {metricSummary} · {modeSummary} · {billingSummary}
+            </span>
+            <ChevronDown className="view-options-chevron h-4 w-4 shrink-0" aria-hidden="true" />
+          </summary>
 
-          {/* Selection Mode Toggle: Balanced (default) vs SOTA (Pareto top) */}
-          <div className="seg-group" role="group" aria-label={t.modeLabel}>
-            <button
-              type="button"
-              onClick={() => onModeChange('balanced')}
-              aria-pressed={mode === 'balanced'}
-              title={t.modeBalancedHint}
-              className="seg-btn"
-            >
-              {t.modeBalanced}
-            </button>
-            <button
-              type="button"
-              onClick={() => onModeChange('sota')}
-              aria-pressed={mode === 'sota'}
-              title={t.modeSotaHint}
-              className="seg-btn"
-            >
-              {t.modeSota}
-            </button>
-          </div>
+          <div className="view-options-panel control-segs flex flex-wrap items-center gap-2.5">
+            {/* Metric Toggle: Monthly Tasks vs API Value / $1 */}
+            <div className="seg-group" role="group" aria-label={t.metricLabel}>
+              <button
+                type="button"
+                onClick={() => onMetricChange('tasks')}
+                aria-pressed={metric === 'tasks'}
+                className="seg-btn"
+              >
+                {t.metricTasks}
+              </button>
+              <button
+                type="button"
+                onClick={() => onMetricChange('api-value')}
+                aria-pressed={metric === 'api-value'}
+                className="seg-btn"
+              >
+                {t.metricApiValue}
+              </button>
+            </div>
 
-          {/* Billing period toggle: verified annual prices only */}
-          <div className="seg-group" role="group" aria-label={t.billingLabel}>
-            <button
-              type="button"
-              onClick={() => onBillingChange('monthly')}
-              aria-pressed={billing === 'monthly'}
-              className="seg-btn"
-            >
-              {t.billingMonthly}
-            </button>
-            <button
-              type="button"
-              onClick={() => onBillingChange('annual')}
-              aria-pressed={billing === 'annual'}
-              className="seg-btn"
-            >
-              {t.billingAnnual}
-            </button>
+            {/* Selection Mode Toggle: Balanced (default) vs SOTA (Pareto top) */}
+            <div className="mode-control min-w-0 space-y-1.5">
+              <div
+                className="seg-group"
+                role="group"
+                aria-label={t.modeLabel}
+                aria-describedby="mode-hint"
+              >
+                <button
+                  type="button"
+                  onClick={() => onModeChange('balanced')}
+                  aria-pressed={mode === 'balanced'}
+                  className="seg-btn"
+                >
+                  {t.modeBalanced}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onModeChange('sota')}
+                  aria-pressed={mode === 'sota'}
+                  className="seg-btn"
+                >
+                  {t.modeSota}
+                </button>
+              </div>
+              <p id="mode-hint" className="mode-hint text-xs leading-4 text-[var(--text-muted)]">
+                {modeHint}
+              </p>
+            </div>
+
+            {/* Billing period toggle: verified annual prices only */}
+            <div className="seg-group" role="group" aria-label={t.billingLabel}>
+              <button
+                type="button"
+                onClick={() => onBillingChange('monthly')}
+                aria-pressed={billing === 'monthly'}
+                className="seg-btn"
+              >
+                {t.billingMonthly}
+              </button>
+              <button
+                type="button"
+                onClick={() => onBillingChange('annual')}
+                aria-pressed={billing === 'annual'}
+                className="seg-btn"
+              >
+                {t.billingAnnual}
+              </button>
+            </div>
           </div>
-        </div>
+        </details>
       </div>
 
       {/* Inline Cutline Slider when Balanced mode is active */}
@@ -195,7 +239,7 @@ export function ControlBar({
               step={1}
               value={Math.round(cutlineRatio * 100)}
               onChange={(e) => onCutlineRatioChange(Number(e.target.value) / 100)}
-              aria-describedby="cutline-readout"
+              aria-describedby="cutline-readout cutline-hint"
               className="w-40 cursor-pointer sm:w-52"
             />
             <span
@@ -206,7 +250,9 @@ export function ControlBar({
               {cutlineScore > 0 ? ` (${cutlineScore.toFixed(1)}+)` : ''}
             </span>
           </div>
-          <span className="cutline-hint text-xs text-[var(--text-muted)]">{t.cutlineHint}</span>
+          <p id="cutline-hint" className="cutline-hint text-xs text-[var(--text-muted)]">
+            {t.cutlineHint}
+          </p>
         </div>
       )}
       {mode === 'sota' && <p className="text-xs text-[var(--text-muted)]">{t.sotaCutlineNote}</p>}

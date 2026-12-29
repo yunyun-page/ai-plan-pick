@@ -379,6 +379,7 @@ function AppShell({ initialPlans }: { initialPlans: PlansLatest }) {
           lang={lang}
           t={t}
           updatedAt={data.updatedAt}
+          onEmptyAction={() => setTab(tab === 'best-tier' ? '20' : 'best-tier')}
         />
 
         {/* Ad Slot 1: Below main comparison table, never above */}

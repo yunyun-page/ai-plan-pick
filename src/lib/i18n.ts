@@ -25,6 +25,7 @@ export interface Translations {
   modeSotaHint: string;
   modeBalanced: string;
   modeBalancedHint: string;
+  viewOptionsLabel: string;
   billingLabel: string;
   billingMonthly: string;
   billingAnnual: string;
@@ -94,6 +95,8 @@ export interface Translations {
   breakEvenVsApi: (planLabel: string, apiCost: string) => string;
   breakEvenTokensCount: (kTokens: string) => string;
   emptyState: string;
+  emptyStateActionBestTier: string;
+  emptyStateActionTier20: string;
   dataErrorTitle: string;
   dataErrorBody: string;
   reloadAction: string;
@@ -140,6 +143,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     modeSotaHint: 'Top of Pareto frontier',
     modeBalanced: 'Balanced',
     modeBalancedHint: 'Best volume above cutline',
+    viewOptionsLabel: 'View options',
     billingLabel: 'Billing period',
     billingMonthly: 'Monthly',
     billingAnnual: 'Annual',
@@ -217,6 +221,8 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     breakEvenVsApi: (planLabel, apiCost) => `${planLabel} vs API ≈ $${apiCost}`,
     breakEvenTokensCount: (kTokens) => `${kTokens}k tokens`,
     emptyState: 'No plans match the selected tier.',
+    emptyStateActionBestTier: 'View Best Tier',
+    emptyStateActionTier20: 'View $20 plans',
     dataErrorTitle: 'Data could not be loaded',
     dataErrorBody:
       'The bundled plan snapshot is invalid or unavailable. Reload to try again, or check that public/data/plans-latest.json is up to date.',
@@ -284,6 +290,7 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     modeSotaHint: '각 서비스 파레토 라인 최상단 모델',
     modeBalanced: 'Balanced (가성비)',
     modeBalancedHint: '성능 컷라인 이상 최다 작업량/효율',
+    viewOptionsLabel: '보기 옵션',
     billingLabel: '결제 주기',
     billingMonthly: '월 결제',
     billingAnnual: '연 결제',
@@ -361,6 +368,8 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
     breakEvenVsApi: (planLabel, apiCost) => `${planLabel} vs API 약 $${apiCost}`,
     breakEvenTokensCount: (kTokens) => `${kTokens}k 토큰`,
     emptyState: '선택한 예산대에 해당하는 요금제가 없습니다.',
+    emptyStateActionBestTier: 'Best Tier 보기',
+    emptyStateActionTier20: '$20 요금제 보기',
     dataErrorTitle: '데이터를 불러오지 못했습니다',
     dataErrorBody:
       '번들 요금제 스냅샷이 유효하지 않거나 없습니다. 새로고침해 다시 시도하거나 public/data/plans-latest.json 최신 여부를 확인하세요.',

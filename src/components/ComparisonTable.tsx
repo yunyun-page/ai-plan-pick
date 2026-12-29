@@ -13,6 +13,7 @@ interface ComparisonTableProps {
   lang: Lang;
   t: Translations;
   updatedAt?: string;
+  onEmptyAction?: () => void;
 }
 
 function formatPrice(priceUsd: number): string {
@@ -34,6 +35,7 @@ export function ComparisonTable({
   lang,
   t,
   updatedAt,
+  onEmptyAction,
 }: ComparisonTableProps) {
   const locale = toLocale(lang);
   const parsedNow = updatedAt ? Date.parse(updatedAt) : Number.NaN;
@@ -45,6 +47,8 @@ export function ComparisonTable({
   };
 
   if (rows.length === 0) {
+    const emptyActionLabel =
+      activeTab === 'best-tier' ? t.emptyStateActionTier20 : t.emptyStateActionBestTier;
     return (
       <div
         id="comparison-table"
@@ -53,8 +57,17 @@ export function ComparisonTable({
         tabIndex={-1}
         className="comparison-container"
       >
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
-          {t.emptyState}
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-muted)]">
+          <p className="m-0">{t.emptyState}</p>
+          {onEmptyAction && (
+            <button
+              type="button"
+              onClick={onEmptyAction}
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-[13px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-winner)]"
+            >
+              {emptyActionLabel}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -122,7 +135,7 @@ export function ComparisonTable({
                               </span>
                               {row.isWinner && (
                                 <span
-                                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
                                   style={{
                                     backgroundColor: 'var(--accent-winner)',
                                     color: 'var(--accent-winner-on)',
@@ -152,7 +165,7 @@ export function ComparisonTable({
                             {row.model.displayName}
                           </span>
                           <span
-                            className="origin-badge rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold"
+                            className="origin-badge rounded-[6px] px-1.5 py-0.5 text-xs font-semibold"
                             style={{
                               backgroundColor: 'var(--badge-bg)',
                               color: 'var(--badge-text)',
@@ -163,7 +176,7 @@ export function ComparisonTable({
                           </span>
                           {stale && (
                             <span
-                              className="stale-badge rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold"
+                              className="stale-badge rounded-[6px] px-1.5 py-0.5 text-xs font-semibold"
                               style={{
                                 backgroundColor: 'var(--warn-bg)',
                                 color: 'var(--warn-text)',
@@ -175,7 +188,7 @@ export function ComparisonTable({
                           )}
                           {!freshness.date && (
                             <span
-                              className="unknown-date-badge rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold"
+                              className="unknown-date-badge rounded-[6px] px-1.5 py-0.5 text-xs font-semibold"
                               style={{
                                 backgroundColor: 'var(--warn-bg)',
                                 color: 'var(--warn-text)',
@@ -186,7 +199,7 @@ export function ComparisonTable({
                           )}
                           {row.belowCutline && (
                             <span
-                              className="rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold"
+                              className="rounded-[6px] px-1.5 py-0.5 text-xs font-semibold"
                               style={{
                                 backgroundColor: 'var(--warn-bg)',
                                 color: 'var(--warn-text)',
@@ -400,7 +413,7 @@ function ParetoModelList({
               <span className={`font-semibold ${strongText}`}>{m.displayName}</span>
               {selected && (
                 <span
-                  className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                  className="rounded px-1.5 py-0.5 text-xs font-semibold"
                   style={{
                     backgroundColor: 'var(--accent-winner)',
                     color: 'var(--accent-winner-on)',
@@ -411,7 +424,7 @@ function ParetoModelList({
               )}
               {isBelowCutline && !selected && (
                 <span
-                  className="rounded px-1.5 py-0.5 text-[10px] font-medium"
+                  className="rounded px-1.5 py-0.5 text-xs font-medium"
                   style={{
                     backgroundColor: 'var(--warn-bg)',
                     color: 'var(--warn-text)',

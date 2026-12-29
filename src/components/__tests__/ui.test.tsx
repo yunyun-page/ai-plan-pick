@@ -295,6 +295,23 @@ describe('UI components', () => {
     expect(document.getElementById('comparison-table')?.getAttribute('tabindex')).toBe('-1');
   });
 
+  it('offers a Best Tier empty-state action when provided', () => {
+    const onEmptyAction = vi.fn();
+    render(
+      <ComparisonTable
+        rows={[]}
+        activeTab="20"
+        mode="balanced"
+        metric="tasks"
+        lang="en"
+        t={t}
+        onEmptyAction={onEmptyAction}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: t.emptyStateActionBestTier }));
+    expect(onEmptyAction).toHaveBeenCalledTimes(1);
+  });
+
   it('catches render errors in ErrorBoundary', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const Boom = () => {
